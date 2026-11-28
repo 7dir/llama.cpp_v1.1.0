@@ -31,7 +31,7 @@
       `cp $SRC/ggml/src/ggml-cuda/allreduce-p2p.{cu,cuh} ggml/src/ggml-cuda/`
       `cp -r $SRC/ggml/src/ggml-cuda/gdn-chunk-sm70 $SRC/ggml/src/ggml-cuda/gdn-chunk-sm70.{cu,cuh} $SRC/ggml/src/ggml-cuda/sm70-vendor ggml/src/ggml-cuda/`
       проверка: `test -d ggml/src/ggml-cuda/sm70-vendor && test -d ggml/src/ggml-cuda/gdn-chunk-sm70 && test -f ggml/src/ggml-cuda/allreduce-p2p.cu`
-- [ ] **T04 [AGENT]** — CMakeLists: регистрация + OBJECT-таргет
+- [x] **T04 [AGENT]** — CMakeLists: регистрация + OBJECT-таргет
       файл: ggml/src/ggml-cuda/CMakeLists.txt (сначала `diff` с $SRC-версией)
       зарегистрировать fattn-sm70-d256.cu, *-skinny.cu, allreduce-p2p.cu; gdn-chunk-sm70.cu —
       REMOVE_ITEM из общего списка + OBJECT-таргет ggml-cuda-gdnchunk (sm_70-only, /Zc:__cplusplus);

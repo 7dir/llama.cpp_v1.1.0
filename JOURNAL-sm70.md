@@ -182,3 +182,11 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Скопированы allreduce-p2p.{cu,cuh}, gdn-chunk-sm70.{cu,cuh}, каталоги gdn-chunk-sm70/ (8 файлов, вкл. LICENSE-tilelang, tl_templates/) и sm70-vendor/ (162 файла).
 - Проверка `test -d sm70-vendor && test -d gdn-chunk-sm70 && test -f allreduce-p2p.cu` → PASS ✓; `diff -r` обоих каталогов с $SRC чист, md5 4 файлов идентичны.
 - Тронуто: только 6 новых путей в ggml/src/ggml-cuda/; существующие файлы не тронуты.
+
+## 2026-11-29 | T04 | ggml-cuda/CMakeLists.txt: регистрация sm70-источников + OBJECT-таргет
+- Дифф DST↔$SRC: структура узнаваема (глоб `*.cu` — 5 новых .cu регистрируются сами); перенесены только sm70-блоки дословно из $SRC:
+  REMOVE_ITEM gdn-chunk-sm70.cu, include-dir sm70-vendor (EXISTS-guard), OBJECT-таргет ggml-cuda-gdnchunk
+  (sm_70-only, --expt-relaxed-constexpr, /Zc:__cplusplus под MSVC), MSVC-флаг /Zc:__cplusplus -D_USE_MATH_DEFINES.
+- Оставлен дрейф v1.1.0 (не трогать сток): arch 103 (GB300), ggml_cuda_fattn_instances, cublasLt, DL_LIBS.
+- Проверки: `grep -n ggml-cuda-gdnchunk` → 7 строк ✓; `grep -c sm70` → 9 ≥ 6 ✓; таргет ggml-base есть (ggml/src/CMakeLists.txt:186);
+  повторный diff с $SRC — только несм70-хунки дрейфа. Сборка не запускалась (G01 — HUMAN).
