@@ -1,1 +1,28 @@
-rm -rf build && mkdir -p build && cmake -B build -DGGML_CUDA=ON && cmake --build build --target llama-server -j12
+rm -rf build
+mkdir -p build
+
+cmake -B build \
+  -DCMAKE_CUDA_FLAGS="-Wno-deprecated-gpu-targets" \
+  -DCMAKE_CUDA_ARCHITECTURES="70-real" \
+  -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc \
+  -DCMAKE_INSTALL_RPATH="/usr/local/cuda/lib64:\$ORIGIN" \
+  -DGGML_CUDA=ON \
+  -DGGML_CUDA_NCCL=ON \
+  -DGGML_CUDA_NO_VMM=OFF \
+  -DGGML_CUDA_NO_PEER_COPY=OFF \
+  -DGGML_CUDA_FA_QUANTS=all \
+  -DGGML_CUDA_GRAPHS=ON \
+  -DGGML_CUDA_FA=ON \
+  -DGGML_NATIVE=ON \
+  -DGGML_OPENMP=ON \
+  -DGGML_BLAS=ON \
+  -DGGML_BLAS_VENDOR=OpenBLAS \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DLLAMA_BUILD_SERVER=ON \
+  -DLLAMA_BUILD_TESTS=OFF \
+  -DLLAMA_BUILD_EXAMPLES=OFF \
+  -DLLAMA_BUILD_UI=ON \
+  -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
+  -DLLAMA_USE_PREBUILT_UI=OFF
+
+cmake --build build --target llama-server -j12 2>&1 | tee build_log.txt
