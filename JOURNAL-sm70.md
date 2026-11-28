@@ -131,3 +131,10 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Создано `baseline/`: README.txt (runbook G00), prompts/make_prompts.sh (режет 554/22k/174k по токенам через
   серверный /tokenize; источники $SRC/bench/prompt_{46k,176k}.txt), 1gpu/, tp2/ (.gitkeep).
 - Статус: ждём HUMAN — 6 прогонов (шаги 0-4 runbook) → файлы baseline/ → [x] G00 → «старт» → T01.
+
+## 2026-11-29 | P5 | сверка состояния (новая сессия): СТОП на G00, ждём HUMAN
+- BLOCKED.md: нет. Ветка `sm70-port` (HEAD 7271624), рабочее дерево чистое.
+- G00 [HUMAN] НЕ отмечен: `baseline/` = только scaffold (README.txt, prompts/make_prompts.sh, 1gpu/.gitkeep, tp2/.gitkeep) — прогонов нет.
+- Нужно от HUMAN: 6 прогонов стока (build-sm70 @146b8a9, без LLAMA_SM70_*) по `baseline/README.txt` (554/22k/174k × 1gpu + tp2) → файлы в `baseline/` → [x] G00.
+- Первая невыполненная [AGENT] = T01 (Layer 0): чистые cp 4 файлов `fattn-sm70-d256*` из $SRC в `ggml/src/ggml-cuda/` (источники на месте, в DST отсутствуют). Не трогать до подтверждения.
+- Ждём решение HUMAN: ждать G00 ИЛИ «T01–T03 начинай параллельно с G00» (опция из P5-промпта / §6 P4).
