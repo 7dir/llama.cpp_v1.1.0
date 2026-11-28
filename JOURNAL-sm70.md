@@ -206,3 +206,17 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Аудит полноты: diff struct ggml_backend_cuda_context (форк↔DST) — единственный недостающий sm70-член; все ctx.*
   из sm70-файлов (pool, stream(s), q8_skinny_idle_scans) теперь есть. Проверка `grep -n q8_skinny_idle_scans common.cuh` → 1415 ✓.
 - Окончательная проверка — пересборка G01 (HUMAN); в build_log2.txt ошибок больше нет (4 + gmake «Ошибка 2»).
+
+## 2026-11-29 | G01 (сборка, HUMAN) | Layer 0 собрался — build/bin/llama-server
+- HUMAN-сборка clear_BUILD.sh (оптимизирован человек: только 70-real + -Wno-deprecated-gpu-targets,
+  FA_QUANTS=all, GRAPHS/NCCL/VMM/peer-copy ON, Release, j12): build_log3.txt 53,298 строк, 0 ошибок,
+  [100%] Built target llama-server.
+- Все sm70-TU скомпилированы и связаны в libggml-cuda.so.1.1.1 (63.5 MB; nm: 607 sm70/skinny-символов):
+  fattn-sm70-d256(+decode), iq/q4k/q8-skinny (mul_mat/multi/gated/prepass/repack), allreduce-p2p
+  (ar_allreduce, p2p_ar_allreduce), ggml_cuda_gdn_chunk_sm70 (OBJECT-таргет ggml-cuda-gdnchunk работает).
+- ⚠ Найдено: DST/build-sm70 (сток @146b8a9, «УЖЕ СОБРАНА» по P0/P3) в дереве отсутствует; остался только
+  $SRC/build-sm70 (сборка ФОРКА, P6 «НЕ baseline-сервер») + второй чек-аут A_prod/7dir__sm70-attn.git.
+  Влияние на догон G00: baseline гонять (A) на НОВОЙ сборке без env — в Layer 0 хуков нет, sm70-код =
+  dead-объекты, поведение = сток (рекомендую, пересборка не нужна), или (B) собрать истинный сток с 95c2296.
+- G01 остаётся [ ] (HUMAN): остался runtime-чек — запуск сервера из build/ без LLAMA_SM70_*: модель грузится,
+  токены генерируются, в логе нет sm70-engage (роутинга ещё нет — он с T05–T08, Layer 1).
