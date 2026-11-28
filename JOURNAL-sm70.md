@@ -95,11 +95,23 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   `git push origin --delete porting-sm70-to-v1.1.0-99dd1`
 - **D6**: errata применить в документы коммитом P1 до создания ветки sm70-port. [Выполнено 2026-11-29]
 
-### 6. Следующие шаги (порядок)
-1. [HUMAN] D5: удалить старую удалённую ветку (команда выше).
-2. [HUMAN] P3: в $DST: `git checkout -b sm70-port` (master уже чистый; P1-коммит уйдёт в ветку).
+### 6. Следующие шаги (порядок) — обновлено 2026-11-29 (вечер)
+1. ~~[HUMAN] D5: удалить старую удалённую ветку~~ ✅ `origin/porting-sm70-to-v1.1.0-99dd1` удалена.
+2. ~~[HUMAN] P3: `git checkout -b sm70-port`~~ ✅ создана с P1 (95c2296), запушена на origin.
 3. [HUMAN] G00: baseline на СУЩЕСТВУЮЩЕМ build-sm70 (сток @146b8a9): greedy ids + logprobs на 554/22k/174k,
-   1 GPU (layer ini) и TP2 (tensor ini, `-sm tensor -fit off`) → `$DST/baseline/`.
-   NV6 уже снят. build-sm70 не удалять до конца порта (RUN_TENSOR_0 его сносит — перед пересборкой после G01
-   убедиться, что baseline сохранён).
-4. [AGENT] T01–T04 (Layer 0) → [HUMAN] G01 (RUN_TENSOR_0+1) → далее по TODO-SM70.md (1 итерация = 1 задача).
+   → `$DST/baseline/`. ⚠️ ВАЖНО: модель 17 GB > 16 GB на карту — true-1-GPU baseline НЕВОЗМОЖЕН.
+   Референс «1 GPU» = 2×V100 layer split (preset `llama-models_layer_x2.ini`), TP2 = tensor
+   (preset `llama-models_tensor_x2.ini`, `-sm tensor -fit off`). Все env LLAMA_SM70_* НЕ заданы (сток).
+   Для 174k контекста: `-c 196608` (в обоих ini закомментировано 196608 — уже гоняли). build-sm70 не удалять
+   до конца порта (RUN_TENSOR_0 его сносит — убедиться, что baseline сохранён ДО любой пересборки).
+4. [HUMAN] отметить G00 `[x]` в TODO-SM70.md (агент [HUMAN]-гейты не отмечает).
+5. [AGENT] T01–T04 (Layer 0) → [HUMAN] G01 (RUN_TENSOR_0+1) → далее по TODO-SM70.md (1 итерация = 1 задача).
+   Опционально: T01–T03 (чистые cp, не трогают существующий бинарник) можно начать ПАРАЛЛЕЛЬНО с G00;
+   T04 (CMake) и G01 (пересборка) — только после сохранения baseline.
+
+## 2026-11-29 | P3 | ветка sm70-port создана, готовность к G00
+- D5: удалённая ветка удалена (git push --delete), P1 (95c2296) на origin/master.
+- `sm70-port` = 95c2296, запушена. Рабочая ветка агента.
+- G00-инвентарь: бинарник `build-sm70/bin/llama-server` (сток) ✓, модель D1 ✓ (17 GB, не влезает на 1 карту),
+  NV6 ✓, prompt-файлы для 22k/174k: в `$SRC/bench/` есть prompt_46k.txt и prompt_176k.txt;
+  22k — усечь из prompt_46k.txt, 554 — усечь из любого (по токенам, llama-cli `--tokenize`).
