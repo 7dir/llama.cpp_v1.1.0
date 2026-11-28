@@ -172,3 +172,8 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Скопированы fattn-sm70-d256.{cu,-decode.cuh,-kernel.cuh,-maskmd.cuh} (md5 идентичны $SRC).
 - Проверка `ls ggml/src/ggml-cuda/fattn-sm70-d256* | wc -l` → 4 ✓ (ожидалось 4).
 - Тронуто: только 4 новых файла в ggml/src/ggml-cuda/; сборку не запускал (G01 — HUMAN).
+
+## 2026-11-29 | T02 | dequant + skinny-стек: 9 cp из $SRC → ggml/src/ggml-cuda/
+- Скопированы dequant-sm70.cuh, {iq,q4k,q8}-skinny.{cu,cuh}, q-skinny-common.cuh, LICENSE.v100-skinny (md5 идентичны $SRC).
+- Проверка `ls ggml/src/ggml-cuda/*skinny* ggml/src/ggml-cuda/dequant-sm70.cuh | wc -l` → 9 ✓ (ожидалось 9).
+- Тронуто: только 9 новых файлов; в v1.1.0 до этого *skinny*-файлов не было (дрейф имён исключён).

@@ -24,7 +24,7 @@
 - [x] **T01 [AGENT]** — скопировать attention-ядра (4 файла; `fattn-sm70-d256.cuh` в форке нет — errata E1)
       `cp $SRC/ggml/src/ggml-cuda/fattn-sm70-d256.cu $SRC/ggml/src/ggml-cuda/fattn-sm70-d256-{decode,kernel,maskmd}.cuh ggml/src/ggml-cuda/`
       проверка: `ls ggml/src/ggml-cuda/fattn-sm70-d256* | wc -l` → 4
-- [ ] **T02 [AGENT]** — скопировать dequant + skinny-стек
+- [x] **T02 [AGENT]** — скопировать dequant + skinny-стек
       `cp $SRC/ggml/src/ggml-cuda/dequant-sm70.cuh $SRC/ggml/src/ggml-cuda/{iq,q4k,q8}-skinny.{cu,cuh} $SRC/ggml/src/ggml-cuda/q-skinny-common.cuh $SRC/ggml/src/ggml-cuda/LICENSE.v100-skinny ggml/src/ggml-cuda/`
       проверка: `ls ggml/src/ggml-cuda/*skinny* ggml/src/ggml-cuda/dequant-sm70.cuh | wc -l` → 9
 - [ ] **T03 [AGENT]** — скопировать allreduce + GDN + vendor
