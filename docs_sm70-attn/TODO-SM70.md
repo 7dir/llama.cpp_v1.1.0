@@ -21,7 +21,7 @@
       ожидать: baseline-файлы сохранены; build-sm70 НЕ удалять до конца порта
 
 ## Layer 0 — файлы и сборка
-- [ ] **T01 [AGENT]** — скопировать attention-ядра (4 файла; `fattn-sm70-d256.cuh` в форке нет — errata E1)
+- [x] **T01 [AGENT]** — скопировать attention-ядра (4 файла; `fattn-sm70-d256.cuh` в форке нет — errata E1)
       `cp $SRC/ggml/src/ggml-cuda/fattn-sm70-d256.cu $SRC/ggml/src/ggml-cuda/fattn-sm70-d256-{decode,kernel,maskmd}.cuh ggml/src/ggml-cuda/`
       проверка: `ls ggml/src/ggml-cuda/fattn-sm70-d256* | wc -l` → 4
 - [ ] **T02 [AGENT]** — скопировать dequant + skinny-стек

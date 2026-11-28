@@ -167,3 +167,8 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   человек должен сначала догнать G00 (runbook baseline/README.txt). Агент напоминает об этом при остановке на G01.
 - Промпт нового окна обновлён: TODOs/NEW-WINDOW-PROMPT.md (режим «по очереди», G00-отложен).
 - Первая [AGENT] задача без изменений: T01 (Layer 0, 4 cp attention-ядер; источники в $SRC проверены P5).
+
+## 2026-11-29 | T01 | attention-ядра: 4 cp из $SRC → ggml/src/ggml-cuda/
+- Скопированы fattn-sm70-d256.{cu,-decode.cuh,-kernel.cuh,-maskmd.cuh} (md5 идентичны $SRC).
+- Проверка `ls ggml/src/ggml-cuda/fattn-sm70-d256* | wc -l` → 4 ✓ (ожидалось 4).
+- Тронуто: только 4 новых файла в ggml/src/ggml-cuda/; сборку не запускал (G01 — HUMAN).
