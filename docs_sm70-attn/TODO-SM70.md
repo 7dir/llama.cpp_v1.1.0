@@ -1,7 +1,6 @@
 # TODO — порт sm70-attn → llama.cpp v1.1.0 (ralph-loop Edition)
 
-📖 Инструкция: [PORTING-SM70-TO-V1.1.0.md](./PORTING-SM70-TO-V1.1.0.md) ·
-📋 План с реальными строками v1.1.0: [PORTING-PLAN-RU.md](./PORTING-PLAN-RU.md) ·
+📖 Инструкция: [PORTING-SM70.md](./PORTING-SM70.md) ·
 📚 Env-таблица: [README-sm70.md](https://github.com/7dir/sm70-attn/blob/main/README-sm70.md)
 
 Правила файла: [AGENT] — делает локальный агент (1 итерация = 1 задача); [HUMAN] — ручной гейт,
@@ -114,7 +113,7 @@
       учесть batch_ext (#32306/#32356) и сплит dflash/dflash2/dspark/lilicorr (#32016);
       план переноса по вариантам → JOURNAL; если всё покрыто — предложить пропуск слоя в JOURNAL
 - [ ] **T18 [AGENT]** — перенос 3 правок
-      skip embedding batches + zero-fill; noise block @ pos_max+1草稿-кэша; warning→debug;
+      skip embedding batches + zero-fill; noise block @ pos_max+1 в draft-кэше; warning→debug;
       прицелить в нужные варианты; задокументировать draft-dflash × -sm tensor assert (не фиксить)
       проверка: `grep -c "pos_max" common/speculative.cpp` выросло vs до правки (число в JOURNAL)
 - [ ] **G07 [HUMAN]** — 🔨 СБОРКА + vision-гейт

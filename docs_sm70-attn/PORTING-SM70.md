@@ -1,4 +1,4 @@
-# Porting sm70-attn into llama.cpp_v1.1.0 — Step-by-Step Instruction (file:PORTING-SM70-TO-V1.1.0.md)
+# Porting sm70-attn into llama.cpp_v1.1.0 — Step-by-Step Instruction
 
 **Goal:** migrate all sm70-attn components (fork base ≈ upstream `b11841`, Oct 2026)
 into a clean **llama.cpp v1.1.0** tree (`7dir/llama.cpp_v1.1.0`), keeping every
@@ -7,6 +7,24 @@ behavior reversible to the stock path via environment variables.
 **Strategy:** do NOT merge branches (histories diverge by ~933 upstream commits).
 Instead, copy new standalone files verbatim and re-apply each hook manually on top
 of v1.1.0 sources. Work layer by layer; build + test after every layer.
+
+---
+
+## Errata — v1.1.0 recon (commit `29c71bd`, verified 2026-11-28)
+
+The line numbers and function names below are corrected against the actual v1.1.0
+tree. Where the original fork instruction said one thing, the v1.1.0 reality
+differs — this table is the authoritative reference.
+
+| Fact in v1.1.0 | Consequence for the port |
+|----------------|--------------------------|
+| `ggml/src/ggml-cuda/` has **no** files `fattn-sm70-*`, `*-skinny.*`, `allreduce-p2p.*`, `gdn-chunk-sm70*`, `sm70-vendor/`, `dequant-sm70.cuh` | Layer 0 — clean copy, no conflicts ✅ |
+| `common/arg.cpp:1708-1709` — `-kvu/--kv-unified` and `-no-kv-unified` **already exist** in v1.1.0 (+ `--kv-unified-per-slot` at line 1633) | **Layer 3, item 1: do NOT add CLI options** — only verify semantics match the fork and port the KV_OCC / multi-seq hooks |
+| `fattn.cu`: enum `best_fattn_kernel` at lines ~572-575 (`NONE=0, TILE=200, VEC=100, MMA_F16=400`) | Layer 1, item 2: new value `SM70_D256 = 500` goes in this enum |
+| `fattn.cu`: selection function — `ggml_cuda_get_best_fattn_kernel(device, dst)` at line **596** | Layer 1, item 3: predicate is called inside this function; note the `ggml_cuda_` prefix |
+| `fattn.cu`: scratch size — `ggml_cuda_flash_attn_ext_get_alloc_size(int device, const ggml_tensor * dst)` at line **806** | Layer 1, item 4: SM70 branch added in this function |
+| `fattn.cu`: dispatch via `switch (kernel)` with `case BEST_FATTN_KERNEL_*` at lines **822-853** | Layer 1, item 5: new `case` + dump-hook goes here |
+| `ggml/src/ggml-backend-meta.cpp` and `ggml/src/ggml-cuda/gated_delta_net.cu` exist | Layers 5 and 7 — modify existing files (diff-mode), not whole-file replacement |
 
 ---
 
@@ -21,7 +39,7 @@ export SRC=/path/to/sm70-attn DST=/path/to/llama.cpp_v1.1.0
 ```
 
 Reference material that lives in `$SRC` and helps during the port:
-* `sm70-hook.patch` — the original fattn.cu routing patch (Layer 2 baseline).
+* `sm70-hook.patch` — the original fattn.cu routing patch (Layer 1 baseline).
 * `README-sm70.md` — env-var table, "what does not work" matrix, fix archives.
 * `docs/sm70-*.md` — design deep dives (kvu-mask-driven, decode-tc-port-plan,
   determinism-findings, gdn-prologue-fusion, tcc-tp2-findings).
@@ -90,25 +108,26 @@ file and re-apply these pieces onto v1.1.0's version:
 
 File to patch: `ggml/src/ggml-cuda/fattn.cu`. This is where the fork touches
 stock code; use `sm70-hook.patch` from `$SRC` as the template, but apply it by
-hand because v1.1.0's fattn.cu has drifted. Four edit sites (verified in `$SRC`):
+hand because v1.1.0's fattn.cu has drifted. Five edit sites (line numbers
+corrected per the Errata table above):
 
-1. **Extern declarations** (top of file, ~line 14–20):
+1. **Extern declarations** (top of file, after includes, ~line 14–20):
    ```cpp
    extern bool   ggml_cuda_sm70_d256_supported(int cc, const ggml_tensor * dst);
    extern size_t ggml_cuda_sm70_d256_alloc_size(const ggml_tensor * dst);
    extern void   ggml_cuda_flash_attn_ext_sm70_d256(ggml_backend_cuda_context & ctx, ggml_tensor * dst);
    ```
-2. **New enum value** in the kernel-selection enum (~line 535):
+2. **New enum value** in the kernel-selection enum (~line **572**):
    `BEST_FATTN_KERNEL_SM70_D256 = 500,`
-3. **Routing predicate** `sm70_d256_supported(cc, dst)` (~line 542) — checks
+3. **Routing predicate** `sm70_d256_supported(cc, dst)` — checks
    SM70 + head_dim 256 + causal mask + prefill width (`ne[1] >= 256`) +
-   `LLAMA_SM70_D256 != 0`; inside `get_best_fattn_kernel()` return the new enum
-   when it passes (~line 706).
-4. **Scratch-size branch** (~line 770): when kernel == SM70_D256, delegate to
-   `ggml_cuda_sm70_d256_alloc_size(dst)`.
-5. **Dispatch + dump hook** (~line 800+): call
-   `ggml_cuda_flash_attn_ext_sm70_d256()` for the selected kernel; also port the
-   `SM70_DUMP` / `SM70_DUMP_KV` per-call output dumper (`sm70_dump_attn_output`)
+   `LLAMA_SM70_D256 != 0`; called inside `ggml_cuda_get_best_fattn_kernel()`
+   (line ~**596**) which returns the new enum when the predicate passes.
+4. **Scratch-size branch** in `ggml_cuda_flash_attn_ext_get_alloc_size()` (line ~**806**):
+   when kernel == SM70_D256, delegate to `ggml_cuda_sm70_d256_alloc_size(dst)`.
+5. **Dispatch + dump hook** in the `switch (kernel)` block (lines ~**822–853**):
+   call `ggml_cuda_flash_attn_ext_sm70_d256()` for the selected kernel; also port
+   the `SM70_DUMP` / `SM70_DUMP_KV` per-call output dumper (`sm70_dump_attn_output`)
    — zero cost when the env var is unset, needed later for the blame tooling.
 
 ⚠️ **v1.1.0 drift risk:** if upstream renamed/restructured the selection function
@@ -138,7 +157,8 @@ ported here is the **selection logic in the launcher** (`fattn-sm70-d256.cu`):
 * `LLAMA_SM70_D256_DEC_WMAX` (default 16) — widest token count accepted.
 
 Check whether upstream changed how FLASH_ATTN_EXT decode batches are shaped
-between b11841 and v1.1.0 (ubatch width semantics); adjust the `w>=2` gate if so.
+between b11841 and v1.1.0 (ubatch width semantics; see upstream #32713
+"fit non-causal batches in one ubatch"); adjust the `w>=2` gate if so.
 
 ✅ Gate: same-prompt A/B with `--spec-type draft-mtp --spec-draft-n-max 3`:
 greedy ids identical ON vs OFF at short context; deep-context decode speedup
@@ -148,17 +168,21 @@ visible at ≥46k.
 
 ## Layer 3 — Unified KV pool / mask-driven attention (`-kvu`)
 
-Files touched in `$SRC` (port each hunk by hand — these files moved a lot in
-933 upstream commits):
+> ⚠️ **`-kvu` / `--kv-unified` ALREADY EXISTS in v1.1.0** (`common/arg.cpp:1708-1709`,
+> plus `--kv-unified-per-slot` at line 1633). Do NOT re-add the CLI options.
+> Only verify semantics match the fork and port the hooks below.
 
-1. `common/arg.cpp` (~line 1728): `-kvu/--kv-unified` and `-no-kvu` options.
-   **First check v1.1.0**: upstream may already ship an equivalent — grep for
-   `kv-unified` before adding.
+Files to modify (port each hunk by hand — these files moved a lot in 933 upstream commits):
+
+1. `common/arg.cpp` — **do not add options**. Verify that the existing `-kvu`
+   behavior matches the fork's semantics (including auto-unified with auto-slots).
+   Note any discrepancy in JOURNAL.
 2. `src/llama-kv-cache.cpp`: unified-pool allocation + the `LLAMA_SM70_KV_OCC`
-   fragmentation probe (~line 1297).
-3. `tools/server/server.cpp` (~line 183): server auto-sets
-   `LLAMA_SM70_D256_MULTI_SEQ=1` when `-kvu` + `-np > 1`, but **never overrides a
-   user-set value**. Port exactly that precedence rule.
+   fragmentation probe (~line 1297 in the fork).
+3. `tools/server/server.cpp`: server auto-sets `LLAMA_SM70_D256_MULTI_SEQ=1` when
+   unified KV + `-np > 1`, but **never overrides a user-set value**. Find the
+   correct insertion point in v1.1.0's slot scheduler (upstream #32154 may have
+   restructured this area).
 4. The mask-driven kernels themselves (`fattn-sm70-d256-maskmd.cuh`) were copied
    in Layer 0; they read the KQ mask instead of deriving causality from positions.
 
@@ -241,9 +265,9 @@ Files:
 1. `ggml/src/ggml-backend-meta.cpp` + `ggml/src/ggml-backend-impl.h` +
    `ggml/src/ggml-backend-reg.cpp` + `ggml/src/ggml-step-prof.h` — the TP meta
    backend and the `LLAMA_SM70_STEP_PROF` round/subgraph wall ledger. **Diff
-   carefully**: `ggml-backend-meta.cpp` did not exist in older trees and changed
-   shape recently; port the profiler hooks (env-gated, zero cost when off) and
-   the per-subgraph dispatch fixes, not whole-file replacement.
+   carefully**: `ggml-backend-meta.cpp` exists in v1.1.0 but changed shape
+   recently; port the profiler hooks (env-gated, zero cost when off) and the
+   per-subgraph dispatch fixes, not whole-file replacement.
 2. `allreduce-p2p.cu` tuning constants (already copied; verify defaults):
    window `GGML_CUDA_P2P_AR_MAX_BYTES=176 MiB`, `..._NBLOCKS=80`, local-source
    staging, `__threadfence()` publish. These four commits
@@ -281,7 +305,7 @@ Then run the full harness on the v1.1.0-based build:
 | 0b | Build system | `ggml-cuda/CMakeLists.txt` (+ gdn OBJECT target, vendor includes) | low | compiles |
 | 1 | Attention routing | `fattn.cu` (5 sites, see `sm70-hook.patch`) | **high** | ON/OFF bit-identical rollback |
 | 2 | TC decode | launcher logic in `fattn-sm70-d256.cu` | medium | spec-verify A/B |
-| 3 | Unified pool `-kvu` | `common/arg.cpp`, `src/llama-kv-cache.cpp`, `tools/server/server.cpp` | **high** | kvu_gate.py |
+| 3 | Unified pool `-kvu` | `src/llama-kv-cache.cpp`, `tools/server/server.cpp` | **high** | kvu_gate.py |
 | 4 | Skinny + dequant | dispatch in dequant/mul_mat/load paths | medium | parity nbad=0 |
 | 5 | GDN chunk/prologue | `gated_delta_net.cu` | **highest** | bit-exact 0/16384 |
 | 6 | Spec-decode fix | `common/speculative.cpp` | medium (may be upstreamed already) | mtmd 200 + acceptance |
