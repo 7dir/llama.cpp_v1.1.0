@@ -56,7 +56,7 @@
 - [x] **T05 [AGENT]** — externs + enum
       ggml/src/ggml-cuda/fattn.cu: 3 extern-объявления после include'ов; `BEST_FATTN_KERNEL_SM70_D256 = 500` в enum (~572)
       проверка: `grep -c "SM70_D256" ggml/src/ggml-cuda/fattn.cu` ≥ 4
-- [ ] **T06 [AGENT]** — predicate + вызов в селекторе
+- [x] **T06 [AGENT]** — predicate + вызов в селекторе
       `sm70_d256_supported(cc,dst)`: cc==700, D256, causal, ne[1]>=256, env!=0;
       вызов внутри `ggml_cuda_get_best_fattn_kernel()` (~596, имена сверить по PORTING-SM70.md — errata E3)
       проверка: `grep -n "sm70_d256_supported" ggml/src/ggml-cuda/fattn.cu | wc -l` → 3 (def + extern-вызов + вызов — errata E2)

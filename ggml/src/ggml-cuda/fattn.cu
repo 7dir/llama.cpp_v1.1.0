@@ -584,6 +584,24 @@ enum best_fattn_kernel {
     BEST_FATTN_KERNEL_SM70_D256 = 500, // sm70-attn plugin (fattn-sm70-d256.cu; fork commit be7c77734)
 };
 
+// sm70-attn plugin: route (SM70 + D256 + causal mask + prefill) to the SM70 D256 kernel.
+// Target shape: Qwen3.8-27B (head_dim 256, GQA 6:1, f16 KV via -ctk q4_0 -ctv f16 dequant).
+// Rollback: LLAMA_SM70_D256=0 (recompile-free).
+// The supported() / alloc_size() checks live in fattn-sm70-d256.cu (commit B; fork commit 00d7c8b57).
+static bool sm70_d256_supported(const int cc, const ggml_tensor * dst) {
+    if (cc != GGML_CUDA_CC_VOLTA) {
+        return false;
+    }
+    float max_bias = 0.0f;
+    float logit_softcap = 0.0f;
+    memcpy(&max_bias,      (const float *) dst->op_params + 1, sizeof(float));
+    memcpy(&logit_softcap, (const float *) dst->op_params + 2, sizeof(float));
+    if (max_bias != 0.0f || logit_softcap != 0.0f) {
+        return false;
+    }
+    return ggml_cuda_sm70_d256_supported(cc, dst);
+}
+
 // K/V types for which there is a vector kernel template instance, other kernels convert these to f16:
 static bool ggml_cuda_fattn_kv_type_supported(const ggml_type type) {
     switch (type) {
@@ -759,6 +777,10 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel(const int device, const
     }
 
     if (volta_mma_available(cc) && Q->ne[0] != 40 && Q->ne[0] != 72) {
+        // sm70-attn hook: D256 prefill on SM70 -> bespoke kernel (see fattn-sm70-d256.cu).
+        if (sm70_d256_supported(cc, dst)) {
+            return BEST_FATTN_KERNEL_SM70_D256;
+        }
         if (can_use_vector_kernel && Q->ne[1] * gqa_ratio_eff <= 2) {
             return BEST_FATTN_KERNEL_VEC;
         }

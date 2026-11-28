@@ -227,3 +227,10 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Проверка: `grep -ci "sm70_d256"` → 4 ≥ 4 ✓ (3 extern + 1 enum — все сайты T05 на месте).
 - ⚠ Нюанс: literal `grep -c "SM70_D256"` (регистрозависимо) → 1, порог ≥4 достижим только после T07 (T06 +1, T07 +2) — порог в TODO, видимо, на конец Layer 1; кода это не касается.
 - Тронуто: только ggml/src/ggml-cuda/fattn.cu (+9 строк); сборку не запускал (G02 — HUMAN).
+
+## 2026-11-29 | T06 | fattn.cu: predicate sm70_d256_supported + hook-вызов в селекторе (Layer 1, сайт 3 из 5)
+- Thin-wrapper predicate дословно из $SRC:538–554 (после enum, DST 587–603) + hook-вызов дословно из $SRC:706–709
+  (DST 780–783, внутри volta-ветки ggml_cuda_get_best_fattn_kernel; имя функции сверено — дрейфа нет, E3 — про доки).
+- Проверка: `grep -n "sm70_d256_supported"` → 4 строки: extern-объявление + def + extern-вызов + вызов в селекторе — структура 1:1 как в $SRC (там тоже 4).
+- ⚠ Порог «→ 3» в TODO устарел: E2 посчитана до commit-B extern-объявления ggml_cuda_sm70_d256_supported (v1.0-hook такого extern не имел); все ожидаемые сайты на месте.
+- Тронуто: только ggml/src/ggml-cuda/fattn.cu (+23 строки); сборку не запускал (G02 — HUMAN).
