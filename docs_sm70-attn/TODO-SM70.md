@@ -53,7 +53,7 @@
       ожидать: компилируется; запуск без env → вывод бит-в-бит = baseline (ядра ещё не роутятся)
 
 ## Layer 1 — роутинг fattn.cu (шаблон: $SRC/sm70-hook.patch)
-- [ ] **T05 [AGENT]** — externs + enum
+- [x] **T05 [AGENT]** — externs + enum
       ggml/src/ggml-cuda/fattn.cu: 3 extern-объявления после include'ов; `BEST_FATTN_KERNEL_SM70_D256 = 500` в enum (~572)
       проверка: `grep -c "SM70_D256" ggml/src/ggml-cuda/fattn.cu` ≥ 4
 - [ ] **T06 [AGENT]** — predicate + вызов в селекторе

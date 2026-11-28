@@ -5,6 +5,14 @@
 #include "fattn-vec.cuh"
 #include "fattn.cuh"
 
+// sm70-attn plugin (v1.0): SM70 D256 prefill routed through fattn-sm70-d256.cu.
+// (The template definition lives in fattn-mma-f16.cuh; explicit instantiations
+//  at its tail — mma_f16_case is called directly from that .cu file.)
+// sm70-attn plugin (fattn-sm70-d256.cu, commit B: real SM70 D256 Split-D kernel; fork commit 00d7c8b57)
+extern bool   ggml_cuda_sm70_d256_supported(int cc, const ggml_tensor * dst);
+extern size_t ggml_cuda_sm70_d256_alloc_size(const ggml_tensor * dst);
+extern void   ggml_cuda_flash_attn_ext_sm70_d256(ggml_backend_cuda_context & ctx, ggml_tensor * dst);
+
 #if !defined(GGML_USE_MUSA)
 
 // one list per group of ncols1 queries: a column is selected if any query of the group can see it
@@ -573,6 +581,7 @@ enum best_fattn_kernel {
     BEST_FATTN_KERNEL_TILE    = 200,
     BEST_FATTN_KERNEL_VEC     = 100,
     BEST_FATTN_KERNEL_MMA_F16 = 400,
+    BEST_FATTN_KERNEL_SM70_D256 = 500, // sm70-attn plugin (fattn-sm70-d256.cu; fork commit be7c77734)
 };
 
 // K/V types for which there is a vector kernel template instance, other kernels convert these to f16:
