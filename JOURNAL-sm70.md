@@ -190,3 +190,8 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Оставлен дрейф v1.1.0 (не трогать сток): arch 103 (GB300), ggml_cuda_fattn_instances, cublasLt, DL_LIBS.
 - Проверки: `grep -n ggml-cuda-gdnchunk` → 7 строк ✓; `grep -c sm70` → 9 ≥ 6 ✓; таргет ggml-base есть (ggml/src/CMakeLists.txt:186);
   повторный diff с $SRC — только несм70-хунки дрейфа. Сборка не запускалась (G01 — HUMAN).
+
+## 2026-11-29 | стоп на G01 | сессия: T01–T04 выполнены, ждём HUMAN-сборку Layer 0
+- Цикл остановлен на гейте **G01 [HUMAN]** (первый [HUMAN] гейт после T04); [x] у T01–T04, коммиты 9ce80ac / 9342983 / 0eb26f0 / 9b5fab0.
+- Нужно от HUMAN: `cmake -B build -DGGML_CUDA=ON && cmake --build build --target llama-server -j12` → ожидается компиляция; запуск без env → бит-в-бит = baseline (ядра не роутятся).
+- ⚠️ G00 (baseline) ещё НЕ сохранён, а RUN_TENSOR_0 при пересборке делает `rm -rf build-sm70`: до G01 сначала догнать baseline (runbook: $DST/baseline/README.txt, промпты готовы), иначе сток-сборка для сравнения потеряна.
