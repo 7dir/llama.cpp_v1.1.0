@@ -138,3 +138,20 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Нужно от HUMAN: 6 прогонов стока (build-sm70 @146b8a9, без LLAMA_SM70_*) по `baseline/README.txt` (554/22k/174k × 1gpu + tp2) → файлы в `baseline/` → [x] G00.
 - Первая невыполненная [AGENT] = T01 (Layer 0): чистые cp 4 файлов `fattn-sm70-d256*` из $SRC в `ggml/src/ggml-cuda/` (источники на месте, в DST отсутствуют). Не трогать до подтверждения.
 - Ждём решение HUMAN: ждать G00 ИЛИ «T01–T03 начинай параллельно с G00» (опция из P5-промпта / §6 P4).
+
+## 2026-11-29 | P6 | make_prompts.sh: фикс API /tokenize (400 от роутера) + промпты 554/22k/174k
+- Причина «не может обратиться к API»: старый payload `{"content":...}` без поля `model`.
+  Сервер работает в router/preset-режиме → слой роутера (`router_validate_model`,
+  server-models.cpp:2244) отвечает 400 «model name is missing from the request»; старый скрипт
+  считал это «сервер не ответил». Воспроизведено на живом сервере.
+- Сам обработчик /tokenize (server-context.cpp:6419 v1.1.0 / :6572 форк) model НЕ проверяет —
+  это роутер. Хвостовой токен 0 в ответе НЕ special: это BPE-токен «!» (проверено with_pieces).
+- Переписан `baseline/prompts/make_prompts.sh`: payload `{model, content, add_special:false,
+  with_pieces:false}` + `Content-Type: application/json`; предпроверки /health и /models (модель
+  loaded); диагностика ошибок (сырой ответ при парсе); UTF-8-safe резы через iconv (вместо слепых
+  откатов на 3 байта); не сошлось → жёсткая ошибка вместо мнимого OK.
+- Прогон: `prompt_554.txt` (554 tok, 2998 B), `prompt_22k.txt` (22000 tok, 119568 B),
+  `prompt_174k.txt` (174000 tok, 947367 B) — точные счёты; идемпотентно (md5 стабильны), 5.6 c.
+- ⚠ Для G00: ТЕКУЩИЙ сервер = сборка ФОРКА (sm70-attn.git/build-sm70, --model-draft, MCP,
+  reasoning-budget xhigh) — НЕ baseline-сервер. Подсчёт токенов через него допустим (та же модель),
+  но 6 прогонов — на DST build-sm70 (@146b8a9) с layer/tensor preset'ами (шаги 2-3 runbook).
