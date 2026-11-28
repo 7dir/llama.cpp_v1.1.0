@@ -64,7 +64,7 @@
       ветка в `ggml_cuda_flash_attn_ext_get_alloc_size()` (~806); case в switch (~822–853);
       перенести `sm70_dump_attn_output` (SM70_DUMP/SM70_DUMP_KV, ноль стоимости без env)
       проверка: `grep -n "case BEST_FATTN_KERNEL_SM70_D256" ...` и `grep -n "sm70_dump_attn_output" ...` найдены
-- [ ] **T08 [AGENT]** — контроль дрейфа
+- [x] **T08 [AGENT]** — контроль дрейфа
       `diff <(grep -n "sm70\|SM70" $SRC/ggml/src/ggml-cuda/fattn.cu) <(grep -n "sm70\|SM70" ggml/src/ggml-cuda/fattn.cu)`
       записать отчёт в JOURNAL: у каждого сайта $SRC есть пара; чего нет — BLOCKED.md
 - [ ] **G02 [HUMAN]** — 🔨 СБОРКА + rollback Layer 1

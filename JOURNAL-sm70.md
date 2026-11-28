@@ -242,3 +242,10 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Проверки: `grep -n "case BEST_FATTN_KERNEL_SM70_D256"` → 983 ✓; `grep -n "sm70_dump_attn_output"` → 905 (def) + 987 (call) ✓.
 - Ноль стоимости без env сохранён: static getenv("SM70_DUMP") + early return (как в $SRC).
 - Тронуто: только ggml/src/ggml-cuda/fattn.cu (+100 строк); сборку не запускал (G02 — HUMAN).
+
+## 2026-11-29 | T08 | контроль дрейфа fattn.cu: 33/33 sm70-сайта $SRC покрыты в DST
+- `diff <(grep -n "sm70\|SM70" $SRC/.../fattn.cu) <(grep -n ... DST/.../fattn.cu)`: различия = только смещение
+  номеров строк (дрейф длины файла v1.1.0) + 3 сознательные аннотации «; fork commit …» (00d7c8b57 ×2, be7c77734 ×1).
+- Текстовое сравнение множеств строк (за вычетом аннотаций): 33 = 33, `comm -23` пусто → ни одного сайта без пары.
+- Состав: 5 extern/коммент. + 1 enum + 5 predicate + 3 selector-hook + 4 alloc + 12 dumper + 3 dispatch/dump-call.
+- BLOCKED.md НЕ создан; Layer 1 (T05–T08) закрыт, следующий — G02 [HUMAN].
