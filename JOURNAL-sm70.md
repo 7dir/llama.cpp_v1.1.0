@@ -285,3 +285,19 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Вывод: допущение ядра «ширина ubatch = slots × (1 + drafts), 32-row-пассы» валидна и для v1.1.0;
   **гейт w>=2 править НЕ нужно**. Проверка: `grep -c "LLAMA_SM70_D256_DEC"` → 4 ≥ 3 ✓.
 - Тронуто: ничего (чистый аудит); код не менялся.
+
+## 2026-11-29 | T10 | аудит -kvu в v1.1.0: флаг уже есть, семантика = форку (Layer 3)
+- common/arg.cpp: `-kvu/--kv-unified` (+-no-kvu) и `--kv-unified-per-slot` — ЕСТЬ в v1.1.0, текст/env дословно как в форке
+  (DST:1708/1633 ↔ SRC:1728/1653); env LLAMA_ARG_KV_UNIFIED. Флаг НЕ добавлять — верно, уже стоковый.
+- Auto-unified при auto-slots: ИДЕНТИЧНО — `n_parallel < 0 → n_parallel = 4, kv_unified = true`
+  (DST tools/server/server.cpp:130–134 ↔ SRC:168–172); help-текст «default: enabled if number of slots is auto» тот же.
+- --kv-unified-per-slot: блок ctx_pool_auto_sized идентичен (DST:138–149 ↔ SRC:218–229).
+- ⚠ ДРЕЙФ (влияет на T12): локальный `is_router_server` форка (server.cpp:152) в v1.1.0 заменён на
+  `role_type != SERVER_ROLE_ROUTER` (server.cpp:115–120; has_model ? INSTANCE : ROUTER). MULTI_SEQ-блок форка
+  (SRC:183–215) использует is_router_server → при переносе адаптировать под role_type.
+- params.speculative.types + COMMON_SPECULATIVE_TYPE_DRAFT_MTP — в обоих (common.h DST:176+/SRC:174+;
+  использование server-context.cpp DST:1238 / SRC:1515) → WMAX-auto-raise форка переносим.
+- Исходник для T12 (форк, server.cpp:183–215+): auto LLAMA_SM70_D256_MULTI_SEQ=1 при unified && np>1 (если env пусто);
+  пользовательское значение не перезаписывается (WRN); MULTI_SEQ!=1 → принудительно LLAMA_SM70_D256=0 (position-based
+  путь на shared pool неверен — дать сток); DEC_WMAX auto-raise до slots×(1+drafts) при spec, если env не задан.
+- Тронуто: ничего (чистый аудит).

@@ -82,7 +82,7 @@
       ускорение decode видно на ≥46k
 
 ## Layer 3 — unified KV / mask-driven
-- [ ] **T10 [AGENT]** — аудит -kvu в v1.1.0 (флаг НЕ добавлять)
+- [x] **T10 [AGENT]** — аудит -kvu в v1.1.0 (флаг НЕ добавлять)
       common/arg.cpp ~1708: -kvu/--kv-unified уже есть + --kv-unified-per-slot;
       сравнить семантику с форком (в т.ч. auto-unified при auto-slots) → заметка в JOURNAL
 - [ ] **T11 [AGENT]** — KV_OCC probe
