@@ -72,7 +72,7 @@
       `LLAMA_SM70_D256=1 LLAMA_SM70_D256_DEBUG=1` на V100 + D256-модель → в логе ACCEPT, ядро engages
 
 ## Layer 2 — TC decode
-- [ ] **T09 [AGENT]** — аудит launcher + ширина ubatch
+- [x] **T09 [AGENT]** — аудит launcher + ширина ubatch
       сверить env-логiku DECODE/DEC_Q4/SPLITS/DEC_WMAX в скопированном fattn-sm70-d256.cu;
       проверить семантику ширины ubatch в v1.1.0 (апстрим #32713 «fit non-causal batches in one ubatch»);
       при расхождении поправить гейт w>=2; вывод — в JOURNAL

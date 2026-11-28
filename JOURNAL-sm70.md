@@ -267,3 +267,21 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Создан BLOCKED.md: **B01 [OPEN]** — NCCL-краш tensor/TP2 (сток-путь); блокирует только TP2-части G04/G08/G09 и Layer 7;
   цикл порта НЕ стопится (1-GPU-референс = layer split, см. G01).
 - Ждём от HUMAN: [x] у G01 (TODO:51) и G02 (TODO:70); для B01 желателен лог =0-краша (next steps в BLOCKED.md).
+
+## 2026-11-29 | T09 | аудит env-логики launcher + семантика ширины ubatch в v1.1.0 (Layer 2)
+- Env-функции fattn-sm70-d256.cu (md5 идентичны $SRC, T01) — семантика подтверждена чтением:
+  static getenv per-process; дефолты: LLAMA_SM70_D256 — ON (откл. только "0"), DECODE=OFF, DEC_Q4=OFF,
+  SPLITS=0→cap 48, DEC_WMAX=8 (0=без потолка), Q4/Q8_DIRECT=OFF, MULTI_SEQ=OFF, DEBUG=по наличию.
+  Гейт w>=2 в decode-ветке (Q->ne[1]>=2) + wmax + gqa 6/8 + mask + types — без изменений.
+- Ширина ubatch в v1.1.0 (сверка $SRC b11841 ↔ DST v1.1.0):
+  * KV-сплит llama_kv_cache::init_batch + split_simple/split_equal/split_seq — **дословно идентичны** (awk-diff).
+  * **Upstream #32713 «fit non-causal batches in one ubatch» ЕСТЬ в v1.1.0** (tools/server/server-context.cpp:4300-4302:
+    `n_batch_max = llama_get_causal_attn(ctx_tgt) ? n_batch : min(n_batch, n_ubatch)` в ветке !slot.can_split())
+    и НЕТ в базе форка (b11841 старше). Влияет ТОЛЬКО на non-causal контексты; для causal-модели (Qwen3.8-27B)
+    n_batch_max = n_batch → поведение НЕ меняется.
+  * assert «non-causal attention requires n_ubatch >= n_tokens» идентичен (SRC:1960 / DST:2236).
+  * spec-verify-регион (server-context.cpp «verify and try to accept the draft»): только мелкий апстрим-рефакторинг
+    (n_rollback→n_draft в RS-условии, комментарии про recurrent snapshots) — на ширину verify-батча не влияет.
+- Вывод: допущение ядра «ширина ubatch = slots × (1 + drafts), 32-row-пассы» валидна и для v1.1.0;
+  **гейт w>=2 править НЕ нужно**. Проверка: `grep -c "LLAMA_SM70_D256_DEC"` → 4 ≥ 3 ✓.
+- Тронуто: ничего (чистый аудит); код не менялся.
