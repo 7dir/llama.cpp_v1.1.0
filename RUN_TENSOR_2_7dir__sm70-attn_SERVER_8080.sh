@@ -9,7 +9,7 @@ echo RUN_TENSOR_sm70-attn.sh
 set -euo pipefail
 
 
-LLAMACPP="/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build-sm70/bin"
+LLAMACPP="/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin"
 export PATH="$PATH:$LLAMACPP"
 export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}:$LLAMACPP"
 
