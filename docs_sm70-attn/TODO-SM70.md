@@ -1,0 +1,147 @@
+# TODO — порт sm70-attn → llama.cpp v1.1.0 (ralph-loop Edition)
+
+📖 Инструкция: [PORTING-SM70-TO-V1.1.0.md](./PORTING-SM70-TO-V1.1.0.md) ·
+📋 План с реальными строками v1.1.0: [PORTING-PLAN-RU.md](./PORTING-PLAN-RU.md) ·
+📚 Env-таблица: [README-sm70.md](https://github.com/7dir/sm70-attn/blob/main/README-sm70.md)
+
+Правила файла: [AGENT] — делает локальный агент (1 итерация = 1 задача); [HUMAN] — ручной гейт,
+цикл на нём останавливается. Гейт красный → НЕ отмечать; вписать перед ним задачу-фикс
+с буквой (например T07a [AGENT]) — цикл подхватит её сам. Всё env-gated; сток не менять.
+
+## Подготовка
+- [ ] **G00 [HUMAN]** — стенд, ветка, baseline стока
+      `git checkout -b sm70-port`; клонировать sm70-attn рядом; `export SRC=/path/to/sm70-attn`
+      `cmake -B build-stock -DGGML_CUDA=ON && cmake --build build-stock --target llama-server -j12`
+      baseline: greedy-токены + logprobs на 554/22k/174k (1 GPU и TP2 `-sm tensor -fit off`) → в `baseline/`
+      `nvidia-smi topo -m` → NV6 между V100 (TCC не нужен, это Linux)
+      ожидать: сборка ок, baseline-файлы сохранены; build-stock НЕ удалять до конца порта
+
+## Layer 0 — файлы и сборка
+- [ ] **T01 [AGENT]** — скопировать attention-ядра
+      `cp $SRC/ggml/src/ggml-cuda/fattn-sm70-d256.{cu,cuh} $SRC/ggml/src/ggml-cuda/fattn-sm70-d256-{decode,kernel,maskmd}.cuh ggml/src/ggml-cuda/`
+      проверка: `ls ggml/src/ggml-cuda/fattn-sm70-d256* | wc -l` → 5
+- [ ] **T02 [AGENT]** — скопировать dequant + skinny-стек
+      `cp $SRC/ggml/src/ggml-cuda/dequant-sm70.cuh $SRC/ggml/src/ggml-cuda/{iq,q4k,q8}-skinny.{cu,cuh} $SRC/ggml/src/ggml-cuda/q-skinny-common.cuh $SRC/ggml/src/ggml-cuda/LICENSE.v100-skinny ggml/src/ggml-cuda/`
+      проверка: `ls ggml/src/ggml-cuda/*skinny* ggml/src/ggml-cuda/dequant-sm70.cuh | wc -l` → 9
+- [ ] **T03 [AGENT]** — скопировать allreduce + GDN + vendor
+      `cp $SRC/ggml/src/ggml-cuda/allreduce-p2p.{cu,cuh} ggml/src/ggml-cuda/`
+      `cp -r $SRC/ggml/src/ggml-cuda/gdn-chunk-sm70 $SRC/ggml/src/ggml-cuda/gdn-chunk-sm70.{cu,cuh} $SRC/ggml/src/ggml-cuda/sm70-vendor ggml/src/ggml-cuda/`
+      проверка: `test -d ggml/src/ggml-cuda/sm70-vendor && test -d ggml/src/ggml-cuda/gdn-chunk-sm70 && test -f ggml/src/ggml-cuda/allreduce-p2p.cu`
+- [ ] **T04 [AGENT]** — CMakeLists: регистрация + OBJECT-таргет
+      файл: ggml/src/ggml-cuda/CMakeLists.txt (сначала `diff` с $SRC-версией)
+      зарегистрировать fattn-sm70-d256.cu, *-skinny.cu, allreduce-p2p.cu; gdn-chunk-sm70.cu —
+      REMOVE_ITEM из общего списка + OBJECT-таргет ggml-cuda-gdnchunk (sm_70-only, /Zc:__cplusplus);
+      PRIVATE include-dirs: sm70-vendor, gdn-chunk-sm70
+      проверка: `grep -n "ggml-cuda-gdnchunk" ggml/src/ggml-cuda/CMakeLists.txt` найдено; `grep -c sm70 ...` ≥ 6
+      стоп: структура CMakeLists неузнаваема → BLOCKED.md
+- [ ] **G01 [HUMAN]** — 🔨 СБОРКА Layer 0
+      `cmake -B build -DGGML_CUDA=ON && cmake --build build --target llama-server -j12`
+      ожидать: компилируется; запуск без env → вывод бит-в-бит = baseline (ядра ещё не роутятся)
+
+## Layer 1 — роутинг fattn.cu (шаблон: $SRC/sm70-hook.patch)
+- [ ] **T05 [AGENT]** — externs + enum
+      ggml/src/ggml-cuda/fattn.cu: 3 extern-объявления после include'ов; `BEST_FATTN_KERNEL_SM70_D256 = 500` в enum (~572)
+      проверка: `grep -c "SM70_D256" ggml/src/ggml-cuda/fattn.cu` ≥ 4
+- [ ] **T06 [AGENT]** — predicate + вызов в селекторе
+      `sm70_d256_supported(cc,dst)`: cc==700, D256, causal, ne[1]>=256, env!=0;
+      вызов внутри `ggml_cuda_get_best_fattn_kernel()` (~596, имена сверить по PORTING-PLAN-RU.md)
+      проверка: `grep -n "sm70_d256_supported" ggml/src/ggml-cuda/fattn.cu | wc -l` → 2
+- [ ] **T07 [AGENT]** — alloc_size + dispatch + dumper
+      ветка в `ggml_cuda_flash_attn_ext_get_alloc_size()` (~806); case в switch (~822–853);
+      перенести `sm70_dump_attn_output` (SM70_DUMP/SM70_DUMP_KV, ноль стоимости без env)
+      проверка: `grep -n "case BEST_FATTN_KERNEL_SM70_D256" ...` и `grep -n "sm70_dump_attn_output" ...` найдены
+- [ ] **T08 [AGENT]** — контроль дрейфа
+      `diff <(grep -n "sm70\|SM70" $SRC/ggml/src/ggml-cuda/fattn.cu) <(grep -n "sm70\|SM70" ggml/src/ggml-cuda/fattn.cu)`
+      записать отчёт в JOURNAL: у каждого сайта $SRC есть пара; чего нет — BLOCKED.md
+- [ ] **G02 [HUMAN]** — 🔨 СБОРКА + rollback Layer 1
+      сборка; `LLAMA_SM70_D256=0` → greedy бит-в-бит = baseline
+      `LLAMA_SM70_D256=1 LLAMA_SM70_D256_DEBUG=1` на V100 + D256-модель → в логе ACCEPT, ядро engages
+
+## Layer 2 — TC decode
+- [ ] **T09 [AGENT]** — аудит launcher + ширина ubatch
+      сверить env-логiku DECODE/DEC_Q4/SPLITS/DEC_WMAX в скопированном fattn-sm70-d256.cu;
+      проверить семантику ширины ubatch в v1.1.0 (апстрим #32713 «fit non-causal batches in one ubatch»);
+      при расхождении поправить гейт w>=2; вывод — в JOURNAL
+      проверка: `grep -c "LLAMA_SM70_D256_DEC" ggml/src/ggml-cuda/fattn-sm70-d256.cu` ≥ 3
+- [ ] **G03 [HUMAN]** — 🔨 СБОРКА + spec A/B
+      `--spec-type draft-mtp --spec-draft-n-max 3`: greedy ids DECODE=1 == =0 на коротком ctx;
+      ускорение decode видно на ≥46k
+
+## Layer 3 — unified KV / mask-driven
+- [ ] **T10 [AGENT]** — аудит -kvu в v1.1.0 (флаг НЕ добавлять)
+      common/arg.cpp ~1708: -kvu/--kv-unified уже есть + --kv-unified-per-slot;
+      сравнить семантику с форком (в т.ч. auto-unified при auto-slots) → заметка в JOURNAL
+- [ ] **T11 [AGENT]** — KV_OCC probe
+      src/llama-kv-cache.cpp: перенести probe LLAMA_SM70_KV_OCC из $SRC (учесть апстрим #32380 kv-cells)
+      проверка: `grep -n "LLAMA_SM70_KV_OCC" src/llama-kv-cache.cpp` найдено
+- [ ] **T12 [AGENT]** — MULTI_SEQ хук в server
+      авто-LLAMA_SM70_D256_MULTI_SEQ=1 при unified + np>1; ловить и авто-unified (auto-slots),
+      не только явный -kvu; НИКОГДА не перезаписывать пользовательское значение;
+      искать место в новом slot_sched (апстрим #32154), не на строке ~183
+      проверка: `grep -rn "LLAMA_SM70_D256_MULTI_SEQ" tools/server/ | wc -l` ≥ 1
+- [ ] **G04 [HUMAN]** — 🔨 СБОРКА + kvu-гейт
+      адаптировать $SRC/verify/kvu_gate.py под новый build; `-kvu -np 4`: ids ON==OFF, 1 GPU и TP2;
+      проверить -kvu × draft-mtp: счётчики draft/accept > 0 (апстрим баг #25345)
+
+## Layer 4 — skinny + dequant
+- [ ] **T13 [AGENT]** — dequant-dispatch
+      подключить dequant-sm70.cuh к iq3_s/iq3_xxs/iq4_xs за LLAMA_SM70_DEQUANT_FAST (default 1);
+      убедиться: фикс `& 0xF` (ac3c27910) и poisoned-output launch на месте
+      проверка: `grep -n "0xF" ggml/src/ggml-cuda/dequant-sm70.cuh` найдено; `grep -rn "LLAMA_SM70_DEQUANT_FAST" ggml/src/ggml-cuda/ | wc -l` ≥ 2
+- [ ] **T14 [AGENT]** — skinny-хуки repack + mul_mat
+      хуки в buffer-load и small-M mul_mat; 🔒 таблицы internal linkage + lazy init (6cb842973) НЕ «чистить»;
+      аудит конфликта с новыми V100-путями апстрима (#32504 MMQ MoE, #32065, #32374) → JOURNAL
+      проверка: `grep -rn "LLAMA_SM70_SKINNY" ggml/src/ggml-cuda/*.cu | wc -l` ≥ 3
+- [ ] **G05 [HUMAN]** — 🔨 СБОРКА + parity
+      `nvcc -arch=sm_70 verify/sm70_dequant_parity.cu` → PASS; сервер с IQ_PARITY=1 → nbad=0;
+      sentinel retrieval на длинном промпте работает
+
+## Layer 5 — GDN (самый конфликтный)
+- [ ] **T15 [AGENT]** — diff-разведка GDN
+      выделить хуки форка в gated_delta_net.cu относительно его базы; сверить с v1.1.0
+      (GDN replay #31669, supports_op #32660, fuse NORM+MUL #32454 — возможно перекрывает prologue);
+      карта хуков → JOURNAL; некуда класть → BLOCKED.md
+- [ ] **T16 [AGENT]** — перенос хуков GDN
+      include gdn-chunk-sm70.cuh; sizing-call ggml_cuda_gdn_chunk_sm70_n_tokens; gate
+      LLAMA_SM70_GDN_CHUNK (default 1); prologue за LLAMA_SM70_GDN_PROLOGUE (default 0!)
+      проверка: `grep -c "sm70" ggml/src/ggml-cuda/gated_delta_net.cu` ≥ 4
+- [ ] **G06 [HUMAN]** — 🔨 СБОРКА + GDN-гейт
+      verify/sm70_gdn_prologue_bitexact.cu → 0/16384 differ; GDN-модель: токены CHUNK=1 == =0
+
+## Layer 6 — spec-decode fix
+- [ ] **T17 [AGENT]** — аудит апстрима (сначала проверить!)
+      git log -- common/speculative.cpp; покрыт ли mtmd-фикс (#28587/03f5725, #32287) для dflash2;
+      учесть batch_ext (#32306/#32356) и сплит dflash/dflash2/dspark/lilicorr (#32016);
+      план переноса по вариантам → JOURNAL; если всё покрыто — предложить пропуск слоя в JOURNAL
+- [ ] **T18 [AGENT]** — перенос 3 правок
+      skip embedding batches + zero-fill; noise block @ pos_max+1草稿-кэша; warning→debug;
+      прицелить в нужные варианты; задокументировать draft-dflash × -sm tensor assert (не фиксить)
+      проверка: `grep -c "pos_max" common/speculative.cpp` выросло vs до правки (число в JOURNAL)
+- [ ] **G07 [HUMAN]** — 🔨 СБОРКА + vision-гейт
+      image request под draft-mtp → 200 + корректное описание (verify/mtmd_vision_check.py);
+      acceptance на тексте не упал
+
+## Layer 7 — TP2 / P2P / profiler
+- [ ] **T19 [AGENT]** — meta backend + profiler (diff-режим, не замена файлов)
+      ggml-backend-meta.cpp / -impl.h / -reg.cpp + новый ggml-step-prof.h;
+      env-gated хуки LLAMA_SM70_STEP_PROF, ноль стоимости без env
+      проверка: `grep -rn "LLAMA_SM70_STEP_PROF" ggml/src/ | wc -l` ≥ 2
+- [ ] **T20 [AGENT]** — allreduce-константы + проводка
+      проверить AR_MAX_BYTES=176MiB, NBLOCKS=80, local-source staging, __threadfence()
+      (коммиты 627961dc0 597028032 4463259d1 17cc119fc); step-prof в src/llama-context.cpp
+      проверка: `grep -n "176" ggml/src/ggml-cuda/allreduce-p2p.cu` найдено; `grep -n "STEP_PROF" src/llama-context.cpp` найдено
+- [ ] **G08 [HUMAN]** — 🔨 СБОРКА + TP2-гейт
+      2×V100 `-sm tensor -fit off`: prefill 22k в пределах шума от AR-skipped;
+      end-to-end с draft-mtp; референс форка 1558–1612 t/s (перемерить на Linux)
+
+## Layer 8 — инструменты и финал
+- [ ] **T21 [AGENT]** — перенос tooling/docs
+      cp verify/, bench/, tools/sm70gui, docs/sm70-*.md, README-sm70.md (обновить fork-base на v1.1.0);
+      список .ps1/.bat needing bash-адаптации → JOURNAL
+- [ ] **T22 [AGENT]** — адаптация verify под Linux/новый build
+      re-pin md5 в run.sh (если заголовки правились); пути в kvu_gate.py; bash-обёртки для .ps1
+      проверка: `bash -n verify/run.sh` ок
+- [ ] **G09 [HUMAN]** — 🏁 ФИНАЛЬНАЯ приёмка
+      run.sh 23/23; maskmd 8/8; determinism 554/22k/174k (1 GPU + TP2);
+      rollback: все env off → бит-в-бит build-stock; TP2 perf;
+      прописать production-env в INI-пресеты router-режима llama-server (MULTI_SEQ не задавать вручную)
