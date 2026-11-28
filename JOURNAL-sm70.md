@@ -249,3 +249,21 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Текстовое сравнение множеств строк (за вычетом аннотаций): 33 = 33, `comm -23` пусто → ни одного сайта без пары.
 - Состав: 5 extern/коммент. + 1 enum + 5 predicate + 3 selector-hook + 4 alloc + 12 dumper + 3 dispatch/dump-call.
 - BLOCKED.md НЕ создан; Layer 1 (T05–T08) закрыт, следующий — G02 [HUMAN].
+
+## 2026-11-29 | G02 runtime (HUMAN) + B01 | A/B: tensor-краш НЕ вина порта; sm70-часть G02 закрыта на layer-треке
+- Запуски HUMAN (preset llama-models_tensor_x2.ini, Qwen3.8-27B, env: DECODE=1 DEC_Q4=1 DEBUG=1 SKINNY=1;
+  в RUN_TENSOR_2_SERVER_8080_tensor.sh дублирующий export `LLAMA_SM70_D256=1` / `=0 # TODO remove debug` — эффективное значение = последнее):
+  * =1: `[sm70-d256] ph#670–672 ACCEPT: sm70 d256 decode kernel | cc=700 Q=(256,2,24,1) Ktype=2 (KV q4_0) Mkv=256` → **ядро engages ✓** (критерий G02),
+    затем краш: `CUDA error: unhandled cuda error ... ggml_backend_cuda_comm_allreduce_nccl (ggml-cuda.cu:1443, ncclGroupEnd)`,
+    `current device: 1`; backtrace: common_init_from_params → llama_context::decode (стартовый decode, t≈6с) → sched → meta → allreduce_nccl; instance exit 1.
+  * =0: **краш тот же** (HUMAN).
+- A/B-вывод: краш НЕ вызван портом — при =0 весь перенесённый код верифицированно мёртв:
+  entry-гейт sm70_env_disabled() — ПЕРВАЯ проверка в supported() (до decode-ветки); dumper гейтится SM70_DUMP (не задан);
+  skinny (LLAMA_SM70_SKINNY) ссылают только скопированные q4k-skinny.* — стоковый ggml-cuda.cu dispatch не тронут
+  (роутинг skinny/allreduce-p2p/gdn = поздние слои, T15+/T21+/T18+); член common.cuh (T04a) в стоковых TU не используется.
+- G02: СБОРКА ✓ (build 40, bda972e, 0 ошибок, 73 sm70-символа в .so); «ACCEPT, kernel engages» ✓ (запуск tensor =1);
+  «бит-в-бит = baseline» — отложен на G00/G09 (сток-бейслайна нет, G00 отложен человеком по решению); rollback =0 на layer-треке ок
+  (HUMAN: layer-режим отработал, ответил; sm70-код там dead).
+- Создан BLOCKED.md: **B01 [OPEN]** — NCCL-краш tensor/TP2 (сток-путь); блокирует только TP2-части G04/G08/G09 и Layer 7;
+  цикл порта НЕ стопится (1-GPU-референс = layer split, см. G01).
+- Ждём от HUMAN: [x] у G01 (TODO:51) и G02 (TODO:70); для B01 желателен лог =0-краша (next steps в BLOCKED.md).
