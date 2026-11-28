@@ -177,3 +177,8 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Скопированы dequant-sm70.cuh, {iq,q4k,q8}-skinny.{cu,cuh}, q-skinny-common.cuh, LICENSE.v100-skinny (md5 идентичны $SRC).
 - Проверка `ls ggml/src/ggml-cuda/*skinny* ggml/src/ggml-cuda/dequant-sm70.cuh | wc -l` → 9 ✓ (ожидалось 9).
 - Тронуто: только 9 новых файлов; в v1.1.0 до этого *skinny*-файлов не было (дрейф имён исключён).
+
+## 2026-11-29 | T03 | allreduce + GDN + vendor: cp из $SRC → ggml/src/ggml-cuda/
+- Скопированы allreduce-p2p.{cu,cuh}, gdn-chunk-sm70.{cu,cuh}, каталоги gdn-chunk-sm70/ (8 файлов, вкл. LICENSE-tilelang, tl_templates/) и sm70-vendor/ (162 файла).
+- Проверка `test -d sm70-vendor && test -d gdn-chunk-sm70 && test -f allreduce-p2p.cu` → PASS ✓; `diff -r` обоих каталогов с $SRC чист, md5 4 файлов идентичны.
+- Тронуто: только 6 новых путей в ggml/src/ggml-cuda/; существующие файлы не тронуты.

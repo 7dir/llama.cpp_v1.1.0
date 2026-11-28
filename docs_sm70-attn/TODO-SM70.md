@@ -27,7 +27,7 @@
 - [x] **T02 [AGENT]** — скопировать dequant + skinny-стек
       `cp $SRC/ggml/src/ggml-cuda/dequant-sm70.cuh $SRC/ggml/src/ggml-cuda/{iq,q4k,q8}-skinny.{cu,cuh} $SRC/ggml/src/ggml-cuda/q-skinny-common.cuh $SRC/ggml/src/ggml-cuda/LICENSE.v100-skinny ggml/src/ggml-cuda/`
       проверка: `ls ggml/src/ggml-cuda/*skinny* ggml/src/ggml-cuda/dequant-sm70.cuh | wc -l` → 9
-- [ ] **T03 [AGENT]** — скопировать allreduce + GDN + vendor
+- [x] **T03 [AGENT]** — скопировать allreduce + GDN + vendor
       `cp $SRC/ggml/src/ggml-cuda/allreduce-p2p.{cu,cuh} ggml/src/ggml-cuda/`
       `cp -r $SRC/ggml/src/ggml-cuda/gdn-chunk-sm70 $SRC/ggml/src/ggml-cuda/gdn-chunk-sm70.{cu,cuh} $SRC/ggml/src/ggml-cuda/sm70-vendor ggml/src/ggml-cuda/`
       проверка: `test -d ggml/src/ggml-cuda/sm70-vendor && test -d ggml/src/ggml-cuda/gdn-chunk-sm70 && test -f ggml/src/ggml-cuda/allreduce-p2p.cu`
