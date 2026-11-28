@@ -7,18 +7,23 @@
 цикл на нём останавливается. Гейт красный → НЕ отмечать; вписать перед ним задачу-фикс
 с буквой (например T07a [AGENT]) — цикл подхватит её сам. Всё env-gated; сток не менять.
 
+> Сверка планов 2026-11-29 (P1): errata E1–E12 и решения D1–D6 — в [../JOURNAL-sm70.md](../JOURNAL-sm70.md);
+> расхождения E1–E6, E8–E9, E11, E12 внесены в этот файл и PORTING-SM70.md.
+
 ## Подготовка
-- [ ] **G00 [HUMAN]** — стенд, ветка, baseline стока
-      `git checkout -b sm70-port`; клонировать sm70-attn рядом; `export SRC=/path/to/sm70-attn`
-      `cmake -B build-stock -DGGML_CUDA=ON && cmake --build build-stock --target llama-server -j12`
-      baseline: greedy-токены + logprobs на 554/22k/174k (1 GPU и TP2 `-sm tensor -fit off`) → в `baseline/`
-      `nvidia-smi topo -m` → NV6 между V100 (TCC не нужен, это Linux)
-      ожидать: сборка ок, baseline-файлы сохранены; build-stock НЕ удалять до конца порта
+- [ ] **G00 [HUMAN]** — стенд, ветка, baseline стока (errata E5: сборка стока уже есть)
+      `git checkout -b sm70-port`; форк уже рядом: `export SRC=/home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn.git`
+      сток-сборка `build-sm70` (@146b8a9, без sm70-кода) УЖЕ СОБРАНА — пересборка не нужна, пока дерево не менялось;
+      при пересборке: `RUN_TENSOR_0_config_build_sm70-attn.sh` (⚠️ `rm -rf build-sm70`!) + `RUN_TENSOR_1_build_sm70-attn.sh`
+      baseline: greedy-токены + logprobs на 554/22k/174k, модель `Qwen3.8-27B-UD-Q4_K_XL` + MTP draft (D1),
+      1 GPU (preset `llama-models_layer_x2.ini`) и TP2 `-sm tensor -fit off` (preset `llama-models_tensor_x2.ini`) → в `baseline/`
+      `nvidia-smi topo -m` → NV6 уже подтверждён 2026-11-29 (TCC не нужен, это Linux)
+      ожидать: baseline-файлы сохранены; build-sm70 НЕ удалять до конца порта
 
 ## Layer 0 — файлы и сборка
-- [ ] **T01 [AGENT]** — скопировать attention-ядра
-      `cp $SRC/ggml/src/ggml-cuda/fattn-sm70-d256.{cu,cuh} $SRC/ggml/src/ggml-cuda/fattn-sm70-d256-{decode,kernel,maskmd}.cuh ggml/src/ggml-cuda/`
-      проверка: `ls ggml/src/ggml-cuda/fattn-sm70-d256* | wc -l` → 5
+- [ ] **T01 [AGENT]** — скопировать attention-ядра (4 файла; `fattn-sm70-d256.cuh` в форке нет — errata E1)
+      `cp $SRC/ggml/src/ggml-cuda/fattn-sm70-d256.cu $SRC/ggml/src/ggml-cuda/fattn-sm70-d256-{decode,kernel,maskmd}.cuh ggml/src/ggml-cuda/`
+      проверка: `ls ggml/src/ggml-cuda/fattn-sm70-d256* | wc -l` → 4
 - [ ] **T02 [AGENT]** — скопировать dequant + skinny-стек
       `cp $SRC/ggml/src/ggml-cuda/dequant-sm70.cuh $SRC/ggml/src/ggml-cuda/{iq,q4k,q8}-skinny.{cu,cuh} $SRC/ggml/src/ggml-cuda/q-skinny-common.cuh $SRC/ggml/src/ggml-cuda/LICENSE.v100-skinny ggml/src/ggml-cuda/`
       проверка: `ls ggml/src/ggml-cuda/*skinny* ggml/src/ggml-cuda/dequant-sm70.cuh | wc -l` → 9
@@ -43,8 +48,8 @@
       проверка: `grep -c "SM70_D256" ggml/src/ggml-cuda/fattn.cu` ≥ 4
 - [ ] **T06 [AGENT]** — predicate + вызов в селекторе
       `sm70_d256_supported(cc,dst)`: cc==700, D256, causal, ne[1]>=256, env!=0;
-      вызов внутри `ggml_cuda_get_best_fattn_kernel()` (~596, имена сверить по PORTING-PLAN-RU.md)
-      проверка: `grep -n "sm70_d256_supported" ggml/src/ggml-cuda/fattn.cu | wc -l` → 2
+      вызов внутри `ggml_cuda_get_best_fattn_kernel()` (~596, имена сверить по PORTING-SM70.md — errata E3)
+      проверка: `grep -n "sm70_d256_supported" ggml/src/ggml-cuda/fattn.cu | wc -l` → 3 (def + extern-вызов + вызов — errata E2)
 - [ ] **T07 [AGENT]** — alloc_size + dispatch + dumper
       ветка в `ggml_cuda_flash_attn_ext_get_alloc_size()` (~806); case в switch (~822–853);
       перенести `sm70_dump_attn_output` (SM70_DUMP/SM70_DUMP_KV, ноль стоимости без env)
@@ -88,7 +93,8 @@
       убедиться: фикс `& 0xF` (ac3c27910) и poisoned-output launch на месте
       проверка: `grep -n "0xF" ggml/src/ggml-cuda/dequant-sm70.cuh` найдено; `grep -rn "LLAMA_SM70_DEQUANT_FAST" ggml/src/ggml-cuda/ | wc -l` ≥ 2
 - [ ] **T14 [AGENT]** — skinny-хуки repack + mul_mat
-      хуки в buffer-load и small-M mul_mat; 🔒 таблицы internal linkage + lazy init (6cb842973) НЕ «чистить»;
+      хуки в buffer-load и small-M mul_mat; 🔒 таблицы internal linkage + lazy init (6cb842973; в истории форка
+      заsquashed в be5db6f02 — сверять по коду: iq-skinny.cuh:43, errata E11) НЕ «чистить»;
       аудит конфликта с новыми V100-путями апстрима (#32504 MMQ MoE, #32065, #32374) → JOURNAL
       проверка: `grep -rn "LLAMA_SM70_SKINNY" ggml/src/ggml-cuda/*.cu | wc -l` ≥ 3
 - [ ] **G05 [HUMAN]** — 🔨 СБОРКА + parity
@@ -97,8 +103,9 @@
 
 ## Layer 5 — GDN (самый конфликтный)
 - [ ] **T15 [AGENT]** — diff-разведка GDN
-      выделить хуки форка в gated_delta_net.cu относительно его базы; сверить с v1.1.0
-      (GDN replay #31669, supports_op #32660, fuse NORM+MUL #32454 — возможно перекрывает prologue);
+      выделить хуки форка в gated_delta_net.cu относительно его базы (`git -C $SRC show 25ae3a9b3:ggml/src/ggml-cuda/gated_delta_net.cu`;
+      база = 25ae3a9b3 — errata E9); сверить с v1.1.0 (GDN replay #31669 ПОДТВЕРЖДЁН в v1.1.0: `gdn_replay_args`, gated_delta_net.cu:10;
+      supports_op #32660, fuse NORM+MUL #32454 — возможно перекрывает prologue);
       карта хуков → JOURNAL; некуда класть → BLOCKED.md
 - [ ] **T16 [AGENT]** — перенос хуков GDN
       include gdn-chunk-sm70.cuh; sizing-call ggml_cuda_gdn_chunk_sm70_n_tokens; gate
@@ -109,10 +116,13 @@
 
 ## Layer 6 — spec-decode fix
 - [ ] **T17 [AGENT]** — аудит апстрима (сначала проверить!)
-      git log -- common/speculative.cpp; покрыт ли mtmd-фикс (#28587/03f5725, #32287) для dflash2;
+      git log в DST не работает (история squashed в 29c71bd — errata E12): аудит = grep-маркеры
+      (skip `has_embd()`, `pos_max<N` warning, M-RoPE) в common/speculative.cpp + построчная сверка с $SRC/common/speculative.cpp;
+      покрыт ли mtmd-фикс (#27408; 03f5725 — upstream-хэш, в репо отсутствует) для dflash2;
       учесть batch_ext (#32306/#32356) и сплит dflash/dflash2/dspark/lilicorr (#32016);
-      план переноса по вариантам → JOURNAL; если всё покрыто — предложить пропуск слоя в JOURNAL
-- [ ] **T18 [AGENT]** — перенос 3 правок
+      план переноса по вариантам → JOURNAL; если всё покрыто — закрыть T18 как SKIPPED (D3), G07 остаётся.
+      Предварительная сверка 2026-11-29: маркеры #27408 уже в v1.1.0 (speculative.cpp:648/659/1222) → пропуск вероятен
+- [ ] **T18 [AGENT]** — перенос 3 правок (ТОЛЬКО если T17 нашёл разрыв; иначе SKIPPED — D3)
       skip embedding batches + zero-fill; noise block @ pos_max+1 в draft-кэше; warning→debug;
       прицелить в нужные варианты; задокументировать draft-dflash × -sm tensor assert (не фиксить)
       проверка: `grep -c "pos_max" common/speculative.cpp` выросло vs до правки (число в JOURNAL)
@@ -135,12 +145,13 @@
 
 ## Layer 8 — инструменты и финал
 - [ ] **T21 [AGENT]** — перенос tooling/docs
-      cp verify/, bench/, tools/sm70gui, docs/sm70-*.md, README-sm70.md (обновить fork-base на v1.1.0);
+      cp verify/, bench/, tools/sm70gui, docs/sm70-*.md, README-sm70.md (обновить fork-base на v1.1.0;
+      в таблице лицензий README добавить LICENSE-tilelang из gdn-chunk-sm70/ — errata E8);
       список .ps1/.bat needing bash-адаптации → JOURNAL
 - [ ] **T22 [AGENT]** — адаптация verify под Linux/новый build
       re-pin md5 в run.sh (если заголовки правились); пути в kvu_gate.py; bash-обёртки для .ps1
       проверка: `bash -n verify/run.sh` ок
 - [ ] **G09 [HUMAN]** — 🏁 ФИНАЛЬНАЯ приёмка
       run.sh 23/23; maskmd 8/8; determinism 554/22k/174k (1 GPU + TP2);
-      rollback: все env off → бит-в-бит build-stock; TP2 perf;
+      rollback: все env off → бит-в-бит сток-сборка (build-sm70 @G00); TP2 perf;
       прописать production-env в INI-пресеты router-режима llama-server (MULTI_SEQ не задавать вручную)

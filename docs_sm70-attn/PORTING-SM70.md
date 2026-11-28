@@ -1,6 +1,7 @@
 # Porting sm70-attn into llama.cpp_v1.1.0 — Step-by-Step Instruction
 
-**Goal:** migrate all sm70-attn components (fork base ≈ upstream `b11841`, Oct 2026)
+**Goal:** migrate all sm70-attn components (fork base = upstream `25ae3a9b3`,
+2026-08-18; first fork commit `88f0c3fb2` — verified 2026-11-29, errata E9)
 into a clean **llama.cpp v1.1.0** tree (`7dir/llama.cpp_v1.1.0`), keeping every
 behavior reversible to the stock path via environment variables.
 
@@ -23,7 +24,7 @@ differs — this table is the authoritative reference.
 | `fattn.cu`: enum `best_fattn_kernel` at lines ~572-575 (`NONE=0, TILE=200, VEC=100, MMA_F16=400`) | Layer 1, item 2: new value `SM70_D256 = 500` goes in this enum |
 | `fattn.cu`: selection function — `ggml_cuda_get_best_fattn_kernel(device, dst)` at line **596** | Layer 1, item 3: predicate is called inside this function; note the `ggml_cuda_` prefix |
 | `fattn.cu`: scratch size — `ggml_cuda_flash_attn_ext_get_alloc_size(int device, const ggml_tensor * dst)` at line **806** | Layer 1, item 4: SM70 branch added in this function |
-| `fattn.cu`: dispatch via `switch (kernel)` with `case BEST_FATTN_KERNEL_*` at lines **822-853** | Layer 1, item 5: new `case` + dump-hook goes here |
+| `fattn.cu`: dispatch via `switch (kernel)` with `case BEST_FATTN_KERNEL_*` at lines **844-856** (file is 861 lines) | Layer 1, item 5: new `case` + dump-hook goes here |
 | `ggml/src/ggml-backend-meta.cpp` and `ggml/src/ggml-cuda/gated_delta_net.cu` exist | Layers 5 and 7 — modify existing files (diff-mode), not whole-file replacement |
 
 ---
@@ -44,6 +45,12 @@ Reference material that lives in `$SRC` and helps during the port:
 * `docs/sm70-*.md` — design deep dives (kvu-mask-driven, decode-tc-port-plan,
   determinism-findings, gdn-prologue-fusion, tcc-tp2-findings).
 
+> Reconciled against the real trees on 2026-11-29 (commit P1): see
+> `JOURNAL-sm70.md` in the $DST root for errata E1–E12 and decisions D1–D6.
+> Note: the $DST repo has NO upstream git history (root commit `29c71bd` is a
+> squash of v1.1.0) — `git log`-based upstream audits do not work there; audit
+> by code markers and diff against $SRC (errata E12).
+
 Build config used throughout (must be kept for every layer):
 ```bash
 cmake -B build -DGGML_CUDA=ON
@@ -61,7 +68,9 @@ These files do not exist in stock v1.1.0, so there is nothing to patch — just 
 
 ```bash
 # Attention kernels (prefill Split-D D256, decode TC, mask-driven unified pool)
-cp $SRC/ggml/src/ggml-cuda/fattn-sm70-d256.{cu,cuh} \
+# NOTE (errata E1, verified 2026-11-29): fattn-sm70-d256.cuh does NOT exist in $SRC;
+# there are 4 files, not 5.
+cp $SRC/ggml/src/ggml-cuda/fattn-sm70-d256.cu \
    $SRC/ggml/src/ggml-cuda/fattn-sm70-d256-{decode,kernel,maskmd}.cuh \
    $DST/ggml/src/ggml-cuda/
 
@@ -125,7 +134,7 @@ corrected per the Errata table above):
    (line ~**596**) which returns the new enum when the predicate passes.
 4. **Scratch-size branch** in `ggml_cuda_flash_attn_ext_get_alloc_size()` (line ~**806**):
    when kernel == SM70_D256, delegate to `ggml_cuda_sm70_d256_alloc_size(dst)`.
-5. **Dispatch + dump hook** in the `switch (kernel)` block (lines ~**822–853**):
+5. **Dispatch + dump hook** in the `switch (kernel)` block (lines ~**844–856**, errata E4):
    call `ggml_cuda_flash_attn_ext_sm70_d256()` for the selected kernel; also port
    the `SM70_DUMP` / `SM70_DUMP_KV` per-call output dumper (`sm70_dump_attn_output`)
    — zero cost when the env var is unset, needed later for the blame tooling.
@@ -210,8 +219,10 @@ Mostly self-contained now (files copied), but each has a hook into stock dispatc
 3. **Critical regression guard:** the all-zero-IQ3_S bug was caused by a device
    symbol defined in `iq-skinny.cu` but referenced `extern __device__` from
    `q4k-skinny.cu` without `-rdc`. Keep the fix: **internal linkage (one table
-   copy per TU) + lazy init in the launching TU** (commit `6cb842973`). Do not
-   "clean up" the duplicated tables during the port.
+   copy per TU) + lazy init in the launching TU** (commit `6cb842973`; in the
+   fork history it is squashed into `be5db6f02` — verify by code, not by hash:
+   `iq-skinny.cuh:43 static __device__ ... iq3s_grid_f16[512]`, errata E11).
+   Do not "clean up" the duplicated tables during the port.
 
 ✅ Gate: `verify/sm70_dequant_parity.cu` (real launches, poisoned outputs) PASS;
 `LLAMA_SM70_IQ_PARITY=1` reports `nbad = 0`; long-prompt sentinel retrieval works.
@@ -248,8 +259,13 @@ File: `common/speculative.cpp`. Three changes from `$SRC` (~lines 321, 646–650
 3. Demote the `pos_max < N-2` warning to a debug heuristic.
 
 ⚠️ **Before porting:** check whether upstream fixed
-[ggml-org#27408] in v1.1.0 (`git log v1.1.0 -- common/speculative.cpp` and search
-for mtmd/embedding handling). If already fixed upstream, skip this layer entirely.
+[ggml-org#27408] in v1.1.0. `git log` does not work in $DST (squashed history —
+errata E12): search for the markers in `common/speculative.cpp` instead
+(`has_embd()` batch skip, `pos_max < N` warning, M-RoPE comment) and diff against
+`$SRC/common/speculative.cpp`. **Preliminary recon 2026-11-29: the markers are
+already present in v1.1.0 (:648 warning, :659 skip, :1222 M-RoPE) — the same as
+in the fork (:646-650/:713/:1191).** If T17 confirms coverage, close T18 as
+SKIPPED and keep only the G07 vision gate (decision D3).
 
 Known remaining limitation to document, not fix: `draft-dflash` × `-sm tensor`
 asserts in the meta backend — production spec decoder for TP2 is `draft-mtp`.

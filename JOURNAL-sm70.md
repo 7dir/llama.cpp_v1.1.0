@@ -1,0 +1,105 @@
+# JOURNAL-sm70.md — журнал работ: порт sm70-attn → llama.cpp v1.1.0
+
+$SRC = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn.git        (main @ 0a83b8c66)
+$DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master @ ca5d9f8)
+
+Формат записей: `дата | задача | файлы | результат`.
+Правила: агент — только grep/ls/diff/copy (никаких cmake/make/тестов); сборка, переконфигурация
+и запуск сервера — только на ручных гейтах [HUMAN] (D4). Одна итерация = одна задача.
+
+---
+
+## 2026-11-29 | П0 | предварительная сверка планов, исходников и окружения (до старта)
+
+### 1. Документы
+- Прочитаны: `TODOs/TODO-INTRO-1.md`, `docs_sm70-attn/{PORTING-SM70,TODO-SM70,PROMPT-sm70,README-sm70-attn}.md`.
+- Errata-таблица PORTING-SM70.md сверена по коду v1.1.0 — подтверждена:
+  - `common/arg.cpp`: `-kvu/--kv-unified` :1708-1709, `--kv-unified-per-slot` :1633 → флаг НЕ добавлять (Layer 3 ✓)
+  - `ggml/src/ggml-cuda/fattn.cu` (861 строка): enum :571-575 (NONE=0, TILE=200, VEC=100, MMA_F16=400),
+    селектор `ggml_cuda_get_best_fattn_kernel()` :596,
+    alloc `ggml_cuda_flash_attn_ext_get_alloc_size()` :806, dispatch `switch` :844-856 (не 822-853 — E4)
+- При сверке найдены расхождения E1–E12 (раздел 4). Исправлены в документах коммитом P1: E1–E6, E8–E9, E11, E12.
+- `JOURNAL-sm70.md` и `BLOCKED.md` до старта отсутствовали → старт с чистого листа, стопов нет.
+
+### 2. Исходники
+- Форк (main @ 0a83b8c66): ВСЕ файлы для копирования на месте:
+  - attention: `fattn-sm70-d256.cu` + `fattn-sm70-d256-{kernel,decode,maskmd}.cuh` (4 файла; `fattn-sm70-d256.cuh` в форке НЕТ — E1)
+  - `dequant-sm70.cuh`; skinny: `{iq,q4k,q8}-skinny.{cu,cuh}` + `q-skinny-common.cuh` + `LICENSE.v100-skinny` (9 файлов)
+  - `allreduce-p2p.{cu,cuh}`; `gdn-chunk-sm70.{cu,cuh}` + dir `gdn-chunk-sm70/` (tilelang-headers, `LICENSE-tilelang`)
+  - `sm70-vendor/` (cute, cutlass, flash + LICENSE-cute-cutlass, LICENSE-flash-attention, README)
+  - `sm70-hook.patch` (в fattn.cu форка 33 sm70-строки — референс для T08)
+  - `verify/` (26 файлов: `sm70_verify.cu`, `run.sh`, `run_maskmd.ps1`, `kvu_gate.py`, `mtmd_vision_check.py`,
+    `sm70_dequant_parity.cu`, `sm70_gdn_prologue_bitexact.cu`, `sm70_verify_maskmd.cu`, blame-kit, A/B-скрипты)
+  - `docs/sm70-*.md` (6), `bench/` (prompt_46k/176k, csv, plot), `tools/sm70gui` (Windows exe + py)
+- Целевое дерево (master @ ca5d9f8): sm70-кода НЕТ — чистый сток ✓.
+  - `tools/server/server-slot-sched.h` (#32154) на месте → Layer 3 ищем в нём, не на строке ~183 (T12)
+  - GDN: replay (#31669) ПОДТВЕРЖДЁН в v1.1.0 (`struct gdn_replay_args`, gated_delta_net.cu:10) — зона конфликта Layer 5
+  - `supports_op` (#32660) в GDN нет — меньше конфликтов
+  - `ggml-step-prof.h` / `ggml-cuda/step-prof.h` в DST нет — новые файлы Layer 7 (в форке есть)
+  - `src/llama-context.cpp:1847`-аналог: в форке step-prof на :1847 (T20)
+- Base форка: **25ae3a9b3** — родитель первого sm70-коммита `88f0c3fb2` (подтверждено `git log`); совпадает с README форка.
+  «b11841» из шапки PORTING-SM70.md не существует в историях (E9, исправлено).
+- Коммиты-ссылки в истории форка: `ac3c27910` ✓, `315dbb08e` ✓, `627961dc0` ✓, `597028032` ✓, `4463259d1` ✓, `17cc119fc` ✓.
+  `6cb842973` — отсутствует: заsquashed в **be5db6f02** («sm70: one day of work - IQ3_S weights...», 2026-10-27).
+  ФИКС НА МЕСТЕ В КОДЕ: `iq-skinny.cuh:43 static __device__ unsigned long long iq3s_grid_f16[512]` (internal linkage)
+  + lazy per-device init (E11). Правило «не чистить таблицы» действует по коду, не по хэшу.
+  `03f5725` / `280141e6d4` / `b11841` — upstream-ссылки, отсутствуют в обоих репо (E12).
+
+### 3. Окружение и стенд (проверено 2026-11-29)
+- 2× Tesla V100-SXM2-16GB (cc 7.0), NVLink **NV6** (`nvidia-smi topo -m`) ✓ — TP2 валиден. TCC на Linux не нужен.
+- CUDA 12.9 (nvcc V12.9.86), cmake 3.28.3, git, 24 ядра CPU.
+- Оба репо уже имеют готовую сток-сборку **build-sm70** (llama.cpp v1.1.0 @ 146b8a9; sm70-кода нет;
+  `llama-server --version` = 0.7.0-dev build 14):
+  - v1.1.0 (DST) → preset `llama-models_layer_x2.ini`  (`split-mode = layer`)
+  - форк (SRC)   → preset `llama-models_tensor_x2.ini` (`split-mode = tensor`)
+  - ini идентичны, кроме `split-mode` (+ пробелы в комментариях). Оба задают модель из раздела 4.
+- Рабочая модель (D1): `/home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf` (17.6 GB)
+  + draft MTP: `/home/user/models/unsloth/Qwen3.8-27B-GGUF/MTP/mtp-Qwen3.8-27B-Q4_0.gguf` (1.37 GB).
+  (`/home/user/models` → symlink на `/home/user/.lmstudio/models`.)
+  Архитектура qwen3_5: head_dim 256, full-attention interval 4, GDN-слои, MTP 1 слой — целевая модель плана ✓
+- Скрипты человека: `RUN_TENSOR_0` (reconfig; ⚠️ `rm -rf build-sm70`), `RUN_TENSOR_1` (build `-j12`),
+  `RUN_TENSOR_2` (server 8080, `--models-preset`), `RUN_TENSOR_3` (CLI-тест). В обоих репо.
+- Конфиг сборки (RUN_TENSOR_0): arch 70-real, NCCL, GRAPHS, FA_QUANTS=all, FA=ON, UI=ON, OpenBLAS, Release.
+  ⚠️ PLAN говорит `-DGGML_CUDA=ON` минимум — реальный конфиг шире; baseline и порт обязаны собираться
+  ОДНИМ конфигом, иначе «бит-в-бит» не сравнить (E5).
+
+### 4. Errata (найдено при сверке; [ИСПР.] = внесено в документы коммитом P1 2026-11-29)
+- **E1** [ИСПР.] `fattn-sm70-d256.cuh` в форке отсутствует; реально 4 файла. Исправлены T01 (cp, проверка → 4)
+  и Layer 0 PORTING-SM70.md (cp-блок).
+- **E2** [ИСПР.] T06: `grep -n "sm70_d256_supported"` даёт **3** строки (def + extern-вызов + вызов в селекторе), не 2.
+- **E3** [ИСПР.] T06: стухшая ссылка «PORTING-PLAN-RU.md» → «PORTING-SM70.md» (RU-файл слит в него, см. Notes TODO-INTRO-1).
+- **E4** [ИСПР.] dispatch `switch` в v1.1.0 на строках **844-856** (errata-таблица и Layer 1 item 5).
+- **E5** [ИСПР.] G00: вместо `cmake -B build-stock` — существующий build-sm70 + RUN_TENSOR_0/1 (полный конфиг выше).
+- **E6** [ИСПР.] mtmd-фикс (#27408), по-видимому, уже в v1.1.0: маркеры в `common/speculative.cpp`
+  (:648 warning `pos_max<N-2`, :659 skip `has_embd()`, :1222 M-RoPE) — те же, что в форке (:646-650/:713/:1191).
+  Путь: T17-аудит → при подтверждении T18 пропуск, G07 остаётся (D3).
+- **E7** `fastmtp.patch` (d2t draft-vocab trim, `src/models/qwen35.cpp`) в корне форка не упомянут в плане
+  и в форке НЕ применён. Решение D2: в порт НЕ включаем.
+- **E8** [ИСПР.] `gdn-chunk-sm70/` несёт `LICENSE-tilelang` — 4-я лицензия, отсутствует в таблице README.
+  Поправить таблицу при копировании README (T21).
+- **E9** [ИСПР.] fork-base: «b11841» (Oct 2026) → **25ae3a9b3** (2026-08-18; родитель 88f0c3fb2).
+- **E10** [ДЕЛАТЬ] ветка `sm70-port` не создана (DST на master, чистый); удалённую
+  `origin/porting-sm70-to-v1.1.0-99dd1` (снапшот до слияния планов) удалить — одобрено (D5).
+- **E11** [ИСПР.] `6cb842973` заsquashed в `be5db6f02`; код фикса на месте (iq-skinny.cuh:43 + lazy init).
+  В документах пометка: сверять по коду, не по хэшу.
+- **E12** [ИСПР.] в DST нет upstream-истории: корневой коммит `29c71bd` = squash v1.1.0 (+15 локальных docs-коммитов,
+  tag `b1`). `git log -- common/speculative.cpp` и т.п. НЕ работают. Аудит апстрима = grep-маркеры кода +
+  сверка с $SRC (+ web по issue-номерам при необходимости).
+
+### 5. Решения пользователя (2026-11-29)
+- **D1**: baseline и все гейты — модель `Qwen3.8-27B-UD-Q4_K_XL` + `MTP/mtp-Qwen3.8-27B-Q4_0` (пути в разделе 3).
+- **D2**: `fastmtp.patch` — НЕ в порт (нужны только улучшения форка; d2t trim — отдельная задача, если понадобится).
+- **D3**: Layer 6 по схеме T17→аудит→(T18 пропуск при подтверждении)→G07. Согласовано.
+- **D4**: переконфигурация, сборка, сервер — человек (RUN_TENSOR_0..3). Агент — grep/ls/diff/copy.
+- **D5**: удалённая ветка `origin/porting-sm70-to-v1.1.0-99dd1` — удалить. Команда (в $DST):
+  `git push origin --delete porting-sm70-to-v1.1.0-99dd1`
+- **D6**: errata применить в документы коммитом P1 до создания ветки sm70-port. [Выполнено 2026-11-29]
+
+### 6. Следующие шаги (порядок)
+1. [HUMAN] D5: удалить старую удалённую ветку (команда выше).
+2. [HUMAN] P3: в $DST: `git checkout -b sm70-port` (master уже чистый; P1-коммит уйдёт в ветку).
+3. [HUMAN] G00: baseline на СУЩЕСТВУЮЩЕМ build-sm70 (сток @146b8a9): greedy ids + logprobs на 554/22k/174k,
+   1 GPU (layer ini) и TP2 (tensor ini, `-sm tensor -fit off`) → `$DST/baseline/`.
+   NV6 уже снят. build-sm70 не удалять до конца порта (RUN_TENSOR_0 его сносит — перед пересборкой после G01
+   убедиться, что baseline сохранён).
+4. [AGENT] T01–T04 (Layer 0) → [HUMAN] G01 (RUN_TENSOR_0+1) → далее по TODO-SM70.md (1 итерация = 1 задача).
