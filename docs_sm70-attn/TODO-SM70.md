@@ -60,7 +60,7 @@
       `sm70_d256_supported(cc,dst)`: cc==700, D256, causal, ne[1]>=256, env!=0;
       вызов внутри `ggml_cuda_get_best_fattn_kernel()` (~596, имена сверить по PORTING-SM70.md — errata E3)
       проверка: `grep -n "sm70_d256_supported" ggml/src/ggml-cuda/fattn.cu | wc -l` → 3 (def + extern-вызов + вызов — errata E2)
-- [ ] **T07 [AGENT]** — alloc_size + dispatch + dumper
+- [x] **T07 [AGENT]** — alloc_size + dispatch + dumper
       ветка в `ggml_cuda_flash_attn_ext_get_alloc_size()` (~806); case в switch (~822–853);
       перенести `sm70_dump_attn_output` (SM70_DUMP/SM70_DUMP_KV, ноль стоимости без env)
       проверка: `grep -n "case BEST_FATTN_KERNEL_SM70_D256" ...` и `grep -n "sm70_dump_attn_output" ...` найдены

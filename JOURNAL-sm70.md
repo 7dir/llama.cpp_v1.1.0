@@ -234,3 +234,11 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Проверка: `grep -n "sm70_d256_supported"` → 4 строки: extern-объявление + def + extern-вызов + вызов в селекторе — структура 1:1 как в $SRC (там тоже 4).
 - ⚠ Порог «→ 3» в TODO устарел: E2 посчитана до commit-B extern-объявления ggml_cuda_sm70_d256_supported (v1.0-hook такого extern не имел); все ожидаемые сайты на месте.
 - Тронуто: только ggml/src/ggml-cuda/fattn.cu (+23 строки); сборку не запускал (G02 — HUMAN).
+
+## 2026-11-29 | T07 | fattn.cu: alloc-ветка + dispatch-case + dumper sm70_dump_attn_output (Layer 1, сайты 4–5 из 5)
+- Дословно из $SRC: alloc-ветка :770–775 → DST ~855 (if kernel==SM70_D256 → ggml_cuda_sm70_d256_alloc_size),
+  dispatch-case + вызов :898–902 → DST 983/987, dumper :801–882 → DST 886–977; + system-include'ы
+  <cstdint>/<cstdio>/<cstdlib>/<cstring>/<vector> ($SRC:8–12, коммит 0494cddd5 — нужны dumper'у; в стоке их не было).
+- Проверки: `grep -n "case BEST_FATTN_KERNEL_SM70_D256"` → 983 ✓; `grep -n "sm70_dump_attn_output"` → 905 (def) + 987 (call) ✓.
+- Ноль стоимости без env сохранён: static getenv("SM70_DUMP") + early return (как в $SRC).
+- Тронуто: только ggml/src/ggml-cuda/fattn.cu (+100 строк); сборку не запускал (G02 — HUMAN).
