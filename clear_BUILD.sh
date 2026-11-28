@@ -25,4 +25,4 @@ cmake -B build \
   -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
   -DLLAMA_USE_PREBUILT_UI=OFF
 
-cmake --build build --target Release -j12 2>&1 | tee build_log.txt
+cmake --build build --config Release -j12 2>&1 | tee build_log.txt
