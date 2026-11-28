@@ -115,3 +115,19 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - G00-инвентарь: бинарник `build-sm70/bin/llama-server` (сток) ✓, модель D1 ✓ (17 GB, не влезает на 1 карту),
   NV6 ✓, prompt-файлы для 22k/174k: в `$SRC/bench/` есть prompt_46k.txt и prompt_176k.txt;
   22k — усечь из prompt_46k.txt, 554 — усечь из любого (по токенам, llama-cli `--tokenize`).
+
+## 2026-11-29 | P4 | подготовка G00: baseline/ scaffold + runbook (агент)
+- G00 pre-check (HUMAN): `build-sm70/bin/llama-cli --version` = **"1.1.0-dev (build 14, commit 146b8a9)"** — сток ✓
+  (в разделе 3 журнала значилось "0.7.0-dev build 14" — это строка версии llama-server; сборка/коммит те же). Модели D1 на месте (17.6 GB + MTP 1.37 GB) ✓.
+- Preset'ы `llama-models_{layer,tensor}_x2.ini` разобраны: spec-type=draft-mtp ON, kv-unified=on, flash-attn=on,
+  cache k/v=q4_0, threads=6; ctx: layer=131072 (196608 в [Qwen3.8-27B] ЗАКОММЕНТИРОВАН), tensor=196608.
+  → 174k/1gpu: раскомментировать ctx-size=196608 в layer ini (в runbook шаг 0). spec в baseline остаётся ON:
+  greedy (temp=0) со spec = greedy таргета, гейты гоняют тем же preset'ом.
+- RUN_TENSOR_2 (стандартный запуск сервера) хардкодит env LLAMA_SM70_D256=1/DECODE=1/DEC_Q4=1/SKINNY=1 + GGML_CUDA_P2P=1 —
+  на сток-сборке ИНЕРТНЫ (кода нет) → G00 гоняется через RUN_TENSOR_2 как есть; на гейтах тот же запуск с env=0.
+- Формат baseline: legacy POST /completion (не OAI): в ответе `.tokens` (greedy ID), `.completion_probabilities[].logprob`,
+  `.tokens_predicted`, `.stop`, `.tokens_evaluated` (server-task.cpp, to_json_non_oaicompat). Запрос фиксированный:
+  n_predict=100, temp=0, top_k=1, repeat_penalty=1.0, seed=42, n_probs=1.
+- Создано `baseline/`: README.txt (runbook G00), prompts/make_prompts.sh (режет 554/22k/174k по токенам через
+  серверный /tokenize; источники $SRC/bench/prompt_{46k,176k}.txt), 1gpu/, tp2/ (.gitkeep).
+- Статус: ждём HUMAN — 6 прогонов (шаги 0-4 runbook) → файлы baseline/ → [x] G00 → «старт» → T01.
