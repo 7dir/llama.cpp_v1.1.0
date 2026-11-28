@@ -214,9 +214,10 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Все sm70-TU скомпилированы и связаны в libggml-cuda.so.1.1.1 (63.5 MB; nm: 607 sm70/skinny-символов):
   fattn-sm70-d256(+decode), iq/q4k/q8-skinny (mul_mat/multi/gated/prepass/repack), allreduce-p2p
   (ar_allreduce, p2p_ar_allreduce), ggml_cuda_gdn_chunk_sm70 (OBJECT-таргет ggml-cuda-gdnchunk работает).
-- ⚠ Найдено: DST/build-sm70 (сток @146b8a9, «УЖЕ СОБРАНА» по P0/P3) в дереве отсутствует; остался только
-  $SRC/build-sm70 (сборка ФОРКА, P6 «НЕ baseline-сервер») + второй чек-аут A_prod/7dir__sm70-attn.git.
-  Влияние на догон G00: baseline гонять (A) на НОВОЙ сборке без env — в Layer 0 хуков нет, sm70-код =
-  dead-объекты, поведение = сток (рекомендую, пересборка не нужна), или (B) собрать истинный сток с 95c2296.
-- G01 остаётся [ ] (HUMAN): остался runtime-чек — запуск сервера из build/ без LLAMA_SM70_*: модель грузится,
-  токены генерируются, в логе нет sm70-engage (роутинга ещё нет — он с T05–T08, Layer 1).
+- ⚠ Правка неточности (уточнение HUMAN, 2026-11-29): DST/build-sm70 удалён человеком НАМЕРЕННО — «сток-сборки
+  нет в дереве» — неточность журнала. Рабочая сборка проекта = DST/build. «build-sm70» — папка сборки в
+  директории проекта 7dir__sm70-attn.git ($SRC; по P6 — сборка ФОРКА, не baseline-сервер).
+- Runtime-чек G01 (HUMAN): сервер из build/ в layer mode (preset llama-models_layer_x2.ini), 192.168.1.18:8080,
+  модель Qwen3.8-27B — отработал без ошибок. В Layer 0 весь sm70-код = dead-объекты (ни роутинга, ни вызовов
+  хуков нет — T05+ ещё не делались), поэтому поведение = сток при любых значениях env.
+- [x] у G01 ставит HUMAN; после этого цикл продолжает с T05 (Layer 1).
