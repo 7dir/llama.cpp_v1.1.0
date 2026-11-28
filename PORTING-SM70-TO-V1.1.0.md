@@ -1,4 +1,4 @@
-# Porting sm70-attn into llama.cpp_v1.1.0 — Step-by-Step Instruction
+# Porting sm70-attn into llama.cpp_v1.1.0 — Step-by-Step Instruction (file:PORTING-SM70-TO-V1.1.0.md)
 
 **Goal:** migrate all sm70-attn components (fork base ≈ upstream `b11841`, Oct 2026)
 into a clean **llama.cpp v1.1.0** tree (`7dir/llama.cpp_v1.1.0`), keeping every
