@@ -38,6 +38,16 @@
       PRIVATE include-dirs: sm70-vendor, gdn-chunk-sm70
       проверка: `grep -n "ggml-cuda-gdnchunk" ggml/src/ggml-cuda/CMakeLists.txt` найдено; `grep -c sm70 ...` ≥ 6
       стоп: структура CMakeLists неузнаваема → BLOCKED.md
+- [x] **T04a [AGENT]** — фикс G01-сборки: член `q8_skinny_idle_scans` в struct ggml_backend_cuda_context
+      ошибка nvcc (build_log2.txt): `class "ggml_backend_cuda_context" has no member "q8_skinny_idle_scans"`
+      в q8-skinny.cu:1130/1150/1153 и q4k-skinny.cu:1831 — форк добавлял этот член в стоковый common.cuh
+      (коммит ad03bed31 «sm70: port skinny small-M GEMM family from llama.cpp-v100 v100-1.1.1 (MIT)»);
+      T02 копировал .cu-файлы, но правку стокового заголовка в список cp не внесли.
+      фикс: вставить 4 строки (комментарий + `int q8_skinny_idle_scans = 0;`) после `int curr_stream_no = 0;`
+      дословно из $SRC common.cuh:1456-1459; единственный недостающий член (аудит diff-а структур +
+      всех ctx.* в sm70-файлах: pool/stream(s) — в v1.1.0 есть)
+      проверка: `grep -n "q8_skinny_idle_scans" ggml/src/ggml-cuda/common.cuh` найдено;
+      окончательная проверка — пересборка G01 (HUMAN)
 - [ ] **G01 [HUMAN]** — 🔨 СБОРКА Layer 0
       `cmake -B build -DGGML_CUDA=ON && cmake --build build --target llama-server -j12`
       ожидать: компилируется; запуск без env → вывод бит-в-бит = baseline (ядра ещё не роутятся)

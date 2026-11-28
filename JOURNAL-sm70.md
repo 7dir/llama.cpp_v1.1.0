@@ -195,3 +195,14 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Цикл остановлен на гейте **G01 [HUMAN]** (первый [HUMAN] гейт после T04); [x] у T01–T04, коммиты 9ce80ac / 9342983 / 0eb26f0 / 9b5fab0.
 - Нужно от HUMAN: `cmake -B build -DGGML_CUDA=ON && cmake --build build --target llama-server -j12` → ожидается компиляция; запуск без env → бит-в-бит = baseline (ядра не роутятся).
 - ⚠️ G00 (baseline) ещё НЕ сохранён, а RUN_TENSOR_0 при пересборке делает `rm -rf build-sm70`: до G01 сначала догнать baseline (runbook: $DST/baseline/README.txt, промпты готовы), иначе сток-сборка для сравнения потеряна.
+
+## 2026-11-29 | T04a | фикс G01-сборки: q8_skinny_idle_scans в common.cuh (агент)
+- G01-пересборка (HUMAN, build_log2.txt, `--target ggml-cuda`): ровно 4 ошибки nvcc —
+  `class "ggml_backend_cuda_context" has no member "q8_skinny_idle_scans"` (q8-skinny.cu:1130/1150/1153, q4k-skinny.cu:1831).
+- Причина: форк добавлял этот член в стоковый common.cuh (коммит ad03bed31 «sm70: port skinny small-M GEMM family…»);
+  T02 копировал только .cu-файлы skinny-стека, правку стокового заголовка в список cp не внесли. Остальные sm70-TU
+  (iq-skinny, fattn-sm70-d256, allreduce-p2p, gdn-chunk) собрались — .o на месте.
+- Фикс: 4 строки после `int curr_stream_no = 0;` (common.cuh:1413–1415) дословно из $SRC common.cuh:1456–1459 + хэш ad03bed31 в комментарии.
+- Аудит полноты: diff struct ggml_backend_cuda_context (форк↔DST) — единственный недостающий sm70-член; все ctx.*
+  из sm70-файлов (pool, stream(s), q8_skinny_idle_scans) теперь есть. Проверка `grep -n q8_skinny_idle_scans common.cuh` → 1415 ✓.
+- Окончательная проверка — пересборка G01 (HUMAN); в build_log2.txt ошибок больше нет (4 + gmake «Ошибка 2»).
