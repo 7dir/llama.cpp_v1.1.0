@@ -18,6 +18,8 @@ export CUDA_VISIBLE_DEVICES="0,1"
 
 # --- sm70-attn оптимизации (КРИТИЧНО!) ---
 export LLAMA_SM70_D256=1
+export LLAMA_SM70_D256=0 # TODO remove debug
+
 export LLAMA_SM70_D256_DECODE=1
 export LLAMA_SM70_D256_DEC_Q4=1
 export LLAMA_SM70_D256_Q8_DIRECT=0
