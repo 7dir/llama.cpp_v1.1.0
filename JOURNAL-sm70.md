@@ -441,3 +441,28 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   (L4165), ggml_cuda_is_view_or_noop (L3473), ggml_cuda_try_gdn_cache_fusion (L3771),
   ggml_node_has_n_uses (ggml-impl.h:720, upstream). Некуда-не-класть случаев нет → BLOCKED.md НЕ создан.
 - Тронуто: только JOURNAL-sm70.md + TODO-SM70.md ([x] T15); исходники не тронуты; сборка не запускалась.
+
+## 2026-11-29 | T16 | перенос хуков GDN в v1.1.0 (Layer 5)
+- Перенесено из форка (506bc9506 + 2e8a25260 + 76d71f7cc, хэши сохранены в комментариях):
+  * gated_delta_net.cu: include gdn-chunk-sm70.cuh + <cstdlib>; `bool Prologue` (после `replay`) +
+    аргумент `pro` (ядро, launch, switch 16/32/64/128); bit-exact l2norm-блок Prologue (float4 на lane
+    + 32-wide butterfly, фикс 76d71f7cc); `sm70_gdn_chunk_disabled()` (LLAMA_SM70_GDN_CHUNK, default ON);
+    chunk-блок в _impl (n_c = ggml_cuda_gdn_chunk_sm70_n_tokens, h_mid H*S_v*S_v,
+    ggml_cuda_gdn_chunk_sm70, прямой launch хвоста с _rec-указателями + return — GDN_LAUNCH-макросы
+    q_d/k_d хардкодят); новый вход ggml_cuda_op_gated_delta_net_fused;
+  * gated_delta_net.cuh: struct ggml_cuda_gdn_prologue + объявление fused;
+  * ggml-cuda.cu: блок 197 строк (ggml_cuda_sm70_gdn_pending + ggml_cuda_match_gdn_prologue +
+    ggml_cuda_sm70_gdn_pro_dispatch) дословно перед try_fuse; в try_fuse: матчер на RMS_NORM +
+    условие GDN-блока `&& g_sm70_gdn_pending.gdn != node`; graph-цикл: ggml_cuda_compute_forward
+    → ggml_cuda_sm70_gdn_pro_dispatch (ровно тот вызов, который менял форк).
+- REVIEW-поймано (до HUMAN-сборки): GDN_LAUNCH_N-макрос передавал stream в новый про-параметр
+  (cudaStream_t → ggml_cuda_gdn_prologue не конвертируется) — добавлен `{}` в макрос.
+- v1.1.0-специфичные гварды (задокументированы в коде, в форке аналогов нет): (a) матчер
+  `gdn->src[6] == nullptr` — replay #31669 ядрами Prologue/chunk не поддерживается (fail("replay"));
+  (b) _impl: chunk-блок под `src_pend == nullptr`; (c) n_c>0 → обход MMA/сток-диспача
+  (на V100 MMA всё равно ar — cc700 не в select_gdn_mma_path).
+- Проверка: `grep -c "sm70" ggml/src/ggml-cuda/gated_delta_net.cu` → 21 ≥ 4 ✓; все якоря по карте
+  T15; скобки/круглые сбалансированы (python-проверка 3 файла); сигнатуры сверены
+  (try_gdn_cache_fusion, gdn-chunk-sm70 API, pool_alloc common.cuh:1338); сборку НЕ запускал (G06 — HUMAN).
+- Тронуто: ggml/src/ggml-cuda/{gated_delta_net.cu(+218),gated_delta_net.cuh(+18),ggml-cuda.cu(+216)};
+  этот журнал + TODO-SM70.md ([x] T16).

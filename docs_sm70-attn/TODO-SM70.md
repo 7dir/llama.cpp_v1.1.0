@@ -126,7 +126,7 @@
       база = 25ae3a9b3 — errata E9); сверить с v1.1.0 (GDN replay #31669 ПОДТВЕРЖДЁН в v1.1.0: `gdn_replay_args`, gated_delta_net.cu:10;
       supports_op #32660, fuse NORM+MUL #32454 — возможно перекрывает prologue);
       карта хуков → JOURNAL; некуда класть → BLOCKED.md
-- [ ] **T16 [AGENT]** — перенос хуков GDN
+- [x] **T16 [AGENT]** — перенос хуков GDN
       include gdn-chunk-sm70.cuh; sizing-call ggml_cuda_gdn_chunk_sm70_n_tokens; gate
       LLAMA_SM70_GDN_CHUNK (default 1); prologue за LLAMA_SM70_GDN_PROLOGUE (default 0!)
       проверка: `grep -c "sm70" ggml/src/ggml-cuda/gated_delta_net.cu` ≥ 4
