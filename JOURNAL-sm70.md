@@ -860,3 +860,17 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   (зелёное = код закрыт, оранжевое = ждёт HUMAN); T25 [HUMAN] связан с G09 (вопрос по цифрам).
 - Проверка PASS: оба файла существуют; grep 'mermaid': 2 и 1. Открывшихся задач: T01–T24, T26 закрыты.
 - Тронуто: docs/ (+2), SPEC (T26 [x]), CHANGELOG (T24-хэш 6076824 + T26), RALPH-LOOP (состояние: задач нет), BLOCKS (Layer 10 [x]), этот журнал.
+
+## 2026-11-29 | T24 FIX | ошибка сборки HUMAN (build_log.txt): 'server_slot' does not name a type — ИСПРАВЛЕНО (move блока)
+- Симптом: gmake 2 в tools/server/server-context.cpp (все остальные таргеты, включая common, собрались):
+  :128/:192 «'server_slot' does not name a type» + каскад «const int&» на хуках :3545/:3621.
+- ROOT CAUSE (не учли при порте): ПОЛОЖЕНИЕ блока. В форке struct server_slot (L261) объявлен РАНЬШЕ
+  sidecar-блока (L860–1166); в v1.1.0 layout другой — struct на L585, а я вставил блок на L49-52
+  (после HTTP_POLLING_SECONDS, ПЕРЕД even forward-declaration L468 / определением L585). Аудит T24
+  «48 ссылок, self-contained» проверял ССЫЛКИ, но не ПОРЯДОК ОБЪЯВЛЕНИЙ относительно точки вставки.
+- FIX: блок (315 строк, дословно) перенесён ПРЯМО перед `struct server_context_impl` (порядок форка:
+  struct server_slot → sidecar-функции → impl). Код блока НЕ менялся (сверено: IDENTICAL, длина файла
+  7627 = 7627). Хуки на месте (:3545 save / :3620 restore).
+- Урок (в ARCHITECTURE §8-пифолы добавить при следующем дотачивании): при переносе self-contained-блока
+  сверять не только ссылки, но и ПЕРЕД/ПОСЛЕ относительно структур, на которые блок ссылается.
+- Тронуто: tools/server/server-context.cpp (move 315 строк: 52 → 1034), этот журнал. Компиляция — повторная HUMAN-сборка.
