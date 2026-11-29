@@ -1,5 +1,10 @@
 # Porting sm70-attn into llama.cpp_v1.1.0 — Step-by-Step Instruction
 
+> ⚠ **Оригинальный план (архив-референс, 2026-11-28).** Перенос выполнен — текущие файлы истины:
+> [../SPEC-sm70.md](../SPEC-sm70.md) (задачи/гейты) · [../ARCHITECTURE-sm70.md](../ARCHITECTURE-sm70.md)
+> (как работает) · [../CHANGELOG-sm70.md](../CHANGELOG-sm70.md) (коммиты/errata). Из этого файла
+> актуальна errata-таблица ниже (E1–E12 продублированы в CHANGELOG §5) и cp-блоки Layer 0.
+
 **Goal:** migrate all sm70-attn components (fork base = upstream `25ae3a9b3`,
 2026-08-18; first fork commit `88f0c3fb2` — verified 2026-11-29, errata E9)
 into a clean **llama.cpp v1.1.0** tree (`7dir/llama.cpp_v1.1.0`), keeping every

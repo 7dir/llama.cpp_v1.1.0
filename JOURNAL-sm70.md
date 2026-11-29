@@ -1,5 +1,10 @@
 # JOURNAL-sm70.md — журнал работ: порт sm70-attn → llama.cpp v1.1.0
 
+> ⚠ **АРХИВ ПРОЦЕССА (не источник истины)** — датированные записи: сессии, промежуточные состояния,
+> ложный PASS G06, итерации B01. Текущее состояние: [SPEC-sm70.md](SPEC-sm70.md) (статусы),
+> [CHANGELOG-sm70.md](CHANGELOG-sm70.md) (коммиты/решения/гейты), [ARCHITECTURE-sm70.md](ARCHITECTURE-sm70.md) (как работает).
+> Формат новых записей не меняется: `дата | задача | файлы | результат`.
+
 $SRC = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn.git        (main @ 0a83b8c66)
 $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master @ ca5d9f8)
 
