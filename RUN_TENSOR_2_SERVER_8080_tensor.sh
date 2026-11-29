@@ -25,8 +25,8 @@ export LLAMA_SM70_D256_DEC_Q4=1
 export LLAMA_SM70_D256_Q8_DIRECT=0
 export LLAMA_SM70_D256_Q4_DIRECT=0
 
-export LLAMA_SM70_D256_DEBUG=1
-export NCCL_DEBUG=DEBUG
+export LLAMA_SM70_D256_DEBUG=0
+export NCCL_DEBUG=INFO
 
 export GGML_CUDA_P2P=1
 
@@ -46,7 +46,15 @@ export LLAMA_ARG_LOG_VERBOSITY=3
 #export LLAMA_LOG_LEVEL=2
 
 MODELS_DIR="/home/user/.lmstudio/models"
-PRESET_FILE="/home/user/src/00_LLM/A_prod/DEV_llama/llama-models_tensor_x2.ini"
+PRESET_FILE="/home/user/src/00_LLM/A_prod/DEV_llama/llama-models_tensor_x2_DEV.ini"
+
+# DEV
+
+exec "$LLAMACPP/llama-server" \
+  --models-preset "$PRESET_FILE" \
+  --models-max 1 \
+  --props --metrics
+
 
 # exec "$LLAMACPP/llama-server" --help
 # exit
@@ -57,18 +65,18 @@ PRESET_FILE="/home/user/src/00_LLM/A_prod/DEV_llama/llama-models_tensor_x2.ini"
 # Логика: Мы жестко ограничиваем мышление и говорим серверу держать в кэше только системный промпт и инструменты, а всё остальное сдвигать.
 # Флаги запуска:
 
-exec "$LLAMACPP/llama-server" \
-  --models-preset "$PRESET_FILE" \
-  --models-max 1 \
-  --no-reasoning-preserve \
-  --cache-reuse 256 \
-  --cache-ram 8192 \
-  -ctxcp 32 -cms 2048 \
-  --keep 4096 \
-  --no-context-shift \
-  --agent --tools all --mcp-servers-config /home/user/src/00_LLM/A_prod/DEV_llama/mcp.json \
-  --allow-unauthenticated-tools \
-  --props --metrics
+# exec "$LLAMACPP/llama-server" \
+#   --models-preset "$PRESET_FILE" \
+#   --models-max 1 \
+#   --no-reasoning-preserve \
+#   --cache-reuse 256 \
+#   --cache-ram 8192 \
+#   -ctxcp 32 -cms 2048 \
+#   --keep 4096 \
+#   --no-context-shift \
+#   --agent --tools all --mcp-servers-config /home/user/src/00_LLM/A_prod/DEV_llama/mcp.json \
+#   --allow-unauthenticated-tools \
+#   --props --metrics
 
 
   #  \
