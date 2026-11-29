@@ -170,7 +170,7 @@
       ggml-backend-meta.cpp / -impl.h / -reg.cpp + новый ggml-step-prof.h;
       env-gated хуки LLAMA_SM70_STEP_PROF, ноль стоимости без env
       проверка: `grep -rn "LLAMA_SM70_STEP_PROF" ggml/src/ | wc -l` ≥ 2
-- [ ] **T20 [AGENT]** — allreduce-константы + проводка
+- [x] **T20 [AGENT]** — allreduce-константы + проводка
       проверить AR_MAX_BYTES=176MiB, NBLOCKS=80, local-source staging, __threadfence()
       (коммиты 627961dc0 597028032 4463259d1 17cc119fc); step-prof в src/llama-context.cpp
       проверка: `grep -n "176" ggml/src/ggml-cuda/allreduce-p2p.cu` найдено; `grep -n "STEP_PROF" src/llama-context.cpp` найдено

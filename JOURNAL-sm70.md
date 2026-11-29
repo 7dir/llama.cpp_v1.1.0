@@ -664,3 +664,16 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Новое в логе (справочно): FA авто-выключился на этом прогоне («layer 3 is assigned to device Meta() but
   Flash Attention over K/V rows is assigned to device CPU ... set to disabled»); NCCL WARN GDRCopy отсутствует
   (RMA/Socket — безвредно). T19 не требует tensor-рантайма (проверка = grep), выполнена.
+
+## 2026-11-29 | T20 [AGENT] | allreduce-константы сверены + step-prof ctx-проба в llama-context.cpp
+- allreduce-p2p.cu: байт-в-байт = $SRC (diff -w = 0 после CRLF-нормализации; скопирован в T03):
+  окно max_bytes=176ull*1024*1024 (L494), NBLOCKS_DEFAULT=80 (L13), local-source staging (L77–78: свой слайс
+  в стейджинг НЕ пишется), __threadfence() (L97) + __threadfence_system() publish (L117/168/185) — все 4 фикса
+  (627961dc0/597028032/4463259d1/17cc119fc) на месте.
+- src/llama-context.cpp: +<chrono>/<cstdio>/<cstdlib> + sm70_ctx_prof в начале decode(llama_batch_ext&)
+  (дословно из 76d71f7cc; -w diff коммита = только эти две правки, ничего лишнего).
+- Проверка PASS: grep -n "176" ggml/src/ggml-cuda/allreduce-p2p.cu → L494; grep -n "STEP_PROF"
+  src/llama-context.cpp → L2157. Компиляция — на HUMAN-сборке (G08).
+- Layer 7 код готов (T19+T20): далее G08 [HUMAN] (TP2-гейт). Примечание: стоковый NCCL-путь на V100
+  заблокирован B01 (NCCL без sm_70) — G08 прогонять нативным P2P-путём (allreduce-p2p) или после
+  установки NCCL c sm_70 (BLOCKED.md, пункт 2).
