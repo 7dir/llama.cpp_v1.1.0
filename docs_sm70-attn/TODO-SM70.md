@@ -121,7 +121,7 @@
       чтения IQ-весов на длинном ctx). G05 остаётся [ ] до runtime-прогона; журнал 2026-11-29.
 
 ## Layer 5 — GDN (самый конфликтный)
-- [ ] **T15 [AGENT]** — diff-разведка GDN
+- [x] **T15 [AGENT]** — diff-разведка GDN
       выделить хуки форка в gated_delta_net.cu относительно его базы (`git -C $SRC show 25ae3a9b3:ggml/src/ggml-cuda/gated_delta_net.cu`;
       база = 25ae3a9b3 — errata E9); сверить с v1.1.0 (GDN replay #31669 ПОДТВЕРЖДЁН в v1.1.0: `gdn_replay_args`, gated_delta_net.cu:10;
       supports_op #32660, fuse NORM+MUL #32454 — возможно перекрывает prologue);

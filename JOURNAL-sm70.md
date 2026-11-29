@@ -404,3 +404,40 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   * Дальше (следующая сессия): G05-runtime → [x] G05 → T15 (diff-разведка GDN).
 - Тронуто: verify/sm70_dequant_parity.cu (копия из $SRC для гейта; полный verify/ — T21),
   .gitignore (бинарник verify/sm70_dequant_parity), примечания G05 (TODO-SM70.md), этот журнал.
+
+## 2026-11-29 | T15 | GDN diff-разведка: карта хуков форка → якоря v1.1.0 (Layer 5)
+- Хуки форка = 3 sm70-коммита поверх базы 25ae3a9b3 (errata E9): `506bc9506` (gdn-chunk-sm70 +
+  `bool Prologue` в ядре/launch + chunk-dispatch в _impl + fused-вход), `2e8a25260` (env-гейт
+  LLAMA_SM70_GDN_CHUNK, `sm70_gdn_chunk_disabled()`), `76d71f7cc` (bit-exact фикс пролога: float4 на
+  lane + 32-wide butterfly; КЛЮЧЕВОЙ вывод — вызыватель пролога = graph-матчер в ggml-cuda.cu,
+  НЕ gated_delta_net.cu).
+- Дрейф v1.1.0 (539 строк vs база 327): `gdn_replay_args` + `bool replay` в шаблонах (#31669),
+  отдельный gated-delta-net-mma.cu (MMA-путь c early-return в _impl; `select_gdn_mma_path` пускает
+  только GA10X/Ada/Blackwell/GB10 → на V100 cc700 = gdn_path::ar, рекуррентное ядро работает, как в форке),
+  макросы GDN_LAUNCH_N (хардкодят q_d/k_d/...), `cols_per_warp` (#30087 — в обоих).
+- Карта хуков (все якоря подтверждены grep/sed):
+  1. gated_delta_net.cu: `#include "gdn-chunk-sm70.cuh"` + `<cstdlib>` — начало файла (L1–4);
+  2. ядро: `bool Prologue = false` после `replay` (L27), аргумент `const ggml_cuda_gdn_prologue pro`
+     после `rep` (L54); Prologue-ветка в q_t/k_t (L143–146); l2norm-блок сразу после загрузки
+     q_reg/k_reg (L151–156), до `if constexpr (replay && !KDA)`;
+  3. launch_gated_delta_net: Prologue-шаблон (L276) + `pro` (L286), switch S_v L305–330 — как в форке;
+  4. _impl (L375): аргумент `prologue`; chunk-блок после setup rep (L453–493), ПЕРЕД MMA-блоком,
+     прямой вызов launch с _rec-указателями (GDN_LAUNCH-макрос обходится — он хардкодит q_d/k_d);
+  5. входы: fused_cache (L536) + новый `ggml_cuda_op_gated_delta_net_fused`; .cuh: struct
+     `ggml_cuda_gdn_prologue` + объявление fused (в v1.1.0 fused_cache доп. поля in_dst/in_nb2/in_nb3 —
+     конфликта нет, struct добавляется рядом);
+  6. ggml-cuda.cu: `ggml_cuda_sm70_gdn_pending` + `ggml_cuda_match_gdn_prologue` +
+     `ggml_cuda_sm70_gdn_pro_dispatch` (~160 строк, вставить перед `ggml_cuda_try_fuse` L4745); в
+     try_fuse: матчер на RMS_NORM (перед GDN-блоком L4786) + условие GDN-блока
+     `&& g_sm70_gdn_pending.gdn != node`; в graph-цикле L5821: `ggml_cuda_compute_forward(*cuda_ctx, node)`
+     → `ggml_cuda_sm70_gdn_pro_dispatch(*cuda_ctx, cgraph, node)` (форк заменил ровно этот вызов).
+- v1.1.0-специфичные гварды для T16 (в форке аналогов НЕТ): (a) матчер: `gdn->src[6] == nullptr`
+  (replay #31669 ядрами Prologue/chunk не поддерживается — иначе pending-токены потеряются);
+  (b) _impl: chunk-блок под `!src_pend`; (c) при n_c>0 обходить MMA-блок (на V100 всё равно ar).
+- NORM+MUL #32454 prologue НЕ перекрывает: `build_gdn_l2_norm` (models.h:14) в v1.1.0 дословно как в
+  форке — явные две ноды RMS_NORM→SCALE (qwen35.cpp:463–464), паттерн матчера жив.
+- Проверка: все якоря сверены (п.2–6); gdn-chunk-sm70.{cuh,cu} md5-идентичны SRC (T03,
+  0ddb11ef…/3141a529…); хелперы на месте: ggml_cuda_env_flag, ggml_cuda_check_fusion_memory_ranges
+  (L4165), ggml_cuda_is_view_or_noop (L3473), ggml_cuda_try_gdn_cache_fusion (L3771),
+  ggml_node_has_n_uses (ggml-impl.h:720, upstream). Некуда-не-класть случаев нет → BLOCKED.md НЕ создан.
+- Тронуто: только JOURNAL-sm70.md + TODO-SM70.md ([x] T15); исходники не тронуты; сборка не запускалась.
