@@ -511,3 +511,44 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   G01–G04 чекбоксы (по факту PASS — отметить); B01 [OPEN] (TP2/NCCL, не вина порта).
 - Тронуто: verify/sm70_gdn_prologue_bitexact.cu (+1 строка include), этот журнал, TODO-SM70.md
   (примечания G06). Исходники порта не тронуты.
+
+## 2026-11-29 | G06 (3/3, HUMAN+AGENT) | nvcc PASS (HUMAN); КОРРЕКЦИЯ чтения про build-sm70; A/B-скрипт готов
+- HUMAN пересобрал verify/sm70_gdn_prologue_bitexact.cu после фикса <cstdint>: **собирается без
+  ошибок** (warning «prior to sm_75 will be removed» — штатный, глушится -Wno-deprecated-gpu-targets;
+  бинарник = a.out, 11:33, в корне DST; агент-прогон 0/16384 PASS — см. выше). Bit-exact G06 = PASS.
+- ⚠️ КОРРЕКЦИЯ (где агент прочитал НЕ ТАК, зафиксировано по пояснению HUMAN):
+  * Агент заявил «столкновение имён: существующий build-sm70 — внутри форка» и приписал его DST.
+    НЕВЕРНО. Факт: ДВА проекта — ДВЕ папки сборки, у каждой в своём скрипте запуска своя переменная:
+      форк:  /home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn.git/build-sm70
+             LLAMACPP="/home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn.git/build-sm70/bin"
+      порт:  /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build
+             LLAMACPP="/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin"
+    build-sm70 в $SRC — это НОРМАЛЬНАЯ сборка форка (его рабочий артефакт), а не ошибочная
+    копия сток-сборки DST. Конфликта имён нет; агент перепутал «папка с тем же именем в другом
+    проекте» с «чужой/потерянной сборкой DST».
+  * ЧТО ОСТАЁТСЯ ФАКТОМ (точка не снимается): сток-сборка DST @146b8a9 (G00 «УЖЕ СОБРАНА»)
+    в DST/build-sm70 ОТСУТСТВУЕТ — для G09-rollback (все env off → бит-в-бит сток) нужен будет
+    отдельный checkout/rebuild DST @146b8a9. Решение — HUMAN, отложено до G09 (G00 и так отложен
+    решением человека, стоп-условием не является).
+  * LD_LIBRARY_PATH-ловушка при этом РЕАЛЬНА (не отменяется коррекцией): в окружении НЕКОТОРЫХ
+    оболочек (в т.ч. агентской сессии — проверено: env показало .../7dir__sm70-attn.git/build-sm70/bin
+    в LD_LIBRARY_PATH) запускалка порта подхватывает библиотеки форка (soname .0-ряд) — голой
+    --version печаталась версия форка 0.7.0-dev/4b15170be. В оболочке HUMAN форк в
+    LD_LIBRARY_PATH не был → его append сработал.
+- РАБОЧАЯ РЕЦЕПТУРА HUMAN (зафиксирована, 11:33 — даёт верную версию порта):
+    cd ~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git
+    LLAMACPP="/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin"
+    export PATH="$PATH:$LLAMACPP"
+    export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}:$LLAMACPP"
+    ./build/bin/llama-cli --version
+    → version: 1.1.0-dev (build 53, commit 6ac0c58) ✓
+  Нюанс для скриптов: если в LD_LIBRARY_PATH ЕСТЬ форк (агентская оболочка) — bin порта нужно
+  ПЕРЕД ним (append в этом случае не спасает: первый найденный soname выигрывает). Скрипт A/B
+  ставит bin порта ПЕРВЫМ и самопроверяет --version.
+- A/B-СКРИПТ СОЗДАН: verify/gdn_chunk_ab.sh (bash -n OK, +x). Что/зачем/условия — в шапке скрипта
+  (журнал выше, п. «GDN A/B — ЧТО И ДЛЯ ЧЕГО»). Дефолт: prompt_22k.txt, -n 128, -c 32768 (<30k —
+  determinism), --temp 0, q4_0 KV, -ngl 99; ON=дефолт (chunked), OFF=LLAMA_SM70_GDN_CHUNK=0;
+  результат в verify/gdn_ab/ (gitignored); exit 0=PASS. HUMAN выполнит позже.
+- .gitignore: + verify/gdn_ab/ + a.out (a.out от HUMAN-nvcc в корне DST, untracked).
+- G06 = 2/3 критерия PASS (сборка + bit-exact); A/B — на HUMAN. Далее после [x] G06: T17 [AGENT].
+- Тронуто: verify/gdn_chunk_ab.sh (новый), .gitignore (+3 строк), этот журнал, TODO-SM70.md (G06-прим.).

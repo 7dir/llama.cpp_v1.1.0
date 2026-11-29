@@ -155,3 +155,7 @@ AGENTS.local.md
 .pi/SYSTEM.md
 # sm70-port: G05 parity binary (built locally, not a source file)
 verify/sm70_dequant_parity
+
+# sm70-port: G06 GDN A/B outputs (local runs)
+verify/gdn_ab/
+a.out
