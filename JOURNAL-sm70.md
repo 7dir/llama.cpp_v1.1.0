@@ -706,3 +706,25 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   (сравнить при равных условиях: здесь FA выключен); (3) G00 baseline всё ещё не сохранён — стоковая сборка
   для сравнения нужна до пересборок (RUN_TENSOR_0 делает rm -rf build-sm70).
 - Тронуто: TODO-SM70.md (G08 [x]), BLOCKED.md (B01 → RESOLVED), этот журнал.
+
+## 2026-11-29 | STOP (новое окно: сверка состояния) | первая невыполненная [AGENT] = T21, но перед ней гейты G01–G07 без [x]
+- Сверка: BLOCKED.md существует, но единственная запись B01 = [DONE] (2026-11-29, нативный P2P-путь, G08 PASS) →
+  по правилам самого файла блок-условием НЕ является. T01–T20a все [x]/[~]; G08 [x] (PASS, log 1157b76);
+  G00 — отложен решением человека (НЕ стоп-условие, [x] не ставится).
+- ПЕРВАЯ невыполненная [AGENT]-задача: **T21** (Layer 8 — tooling/docs). Команды проверки в TODO для T21 нет
+  (у T22: `bash -n verify/run.sh`). Файлы: дозаполнить verify/ из $SRC, новые bench/, tools/sm70gui/, docs/sm70-*.md,
+  README-sm70.md (fork-base → v1.1.0; LICENSE-tilelang в таблицу — E8); список .ps1/.bat → журнал. В DST уже есть
+  только verify/{gdn_ab,gdn_chunk_ab.sh,sm70_dequant_parity,sm70_dequant_parity.cu,sm70_gdn_prologue_bitexact.cu}.
+- СТОП по NEW-WINDOW-PROMPT: перед T21 стоят [HUMAN]-гейты без [x] — G01, G02, G03, G04, G05, G06, G07
+  (G08 [x]). Чужие [HUMAN]-чекбоксы агент не трогает; [x] не поставлено, исходники не тронуты.
+- Нужно от HUMAN: (1) [x] G01, G02 — по факту PASS (G01: build_log3 0 ошибок + runtime-чек layer OK; G02: сборка
+  + ACCEPT в логе; rollback-«бит-в-бит = baseline» отложен на G00/G09); (2) G03 — РЕШЕНИЕ: spec A/B DECODE=1/=0
+  в журнале прогона НЕТ (никогда не гонялся) — догнать или явно отложить; (3) G04 — runtime kvu: `-kvu -np 4`
+  ids ON==OFF (1GPU + TP2) и `-kvu`×draft-mtp draft/accept>0; TP2 теперь разблокирован (B01 DONE, нативный P2P);
+  (4) G05-runtime — IQ_PARITY=1 → nbad=0 + sentinel retrieval (нужен свободный сервер); (5) G06 — GDN A/B:
+  токены CHUNK=1 == =0 (verify/gdn_chunk_ab.sh или руками); (6) G07 — image request под draft-mtp → 200 +
+  корректное описание (verify/mtmd_vision_check.py), acceptance на тексте не упал.
+- ⚠ G00/baseline (напоминание при остановке у G01): baseline/1gpu и baseline/tp2 ПУСТЫ (.gitkeep) — baseline
+  НЕ сохранён; сток-сборка build-sm70 (@146b8a9) в $DST БОЛЬШЕ НЕТ (только build/ = порт-сборка G08). Перед
+  RUN_TENSOR_0 (`rm -rf build-sm70`) — сначала догнать baseline (runbook: baseline/README.txt, промпты готовы).
+- Тронуто: только этот журнал.
