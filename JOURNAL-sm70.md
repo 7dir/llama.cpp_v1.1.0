@@ -324,3 +324,21 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   неверен — сток честнее); DEC_WMAX auto-raise до min(np×(1+drafts), 8) при spec, если env не задан.
 - Проверка: `grep -rn "LLAMA_SM70_D256_MULTI_SEQ" tools/server/` → 4 ≥ 1 ✓.
 - Тронуто: только tools/server/server.cpp (+52 строки); сборку не запускал (G04 — HUMAN).
+
+## 2026-11-29 | G04 (часть СБОРКА, HUMAN) | PASS @ 16c915e; tensor-краш снова; сводка перед новым окном
+- HUMAN-сборка G04 (clear_BUILD.sh): build_log.txt 53 962 строки, 0 ошибок, [100%] Built target llama-server,
+  свежий build/bin/llama-server 09:17. В сборке: T05–T12 (Layer 1–3) + T01–T04a (Layer 0).
+- Tensor-режим: **падает (B01, NCCL-краш — воспроизведение №2)**; layer-режим работает (HUMAN).
+- Решение HUMAN (2026-11-29): Linux-адаптация kvu_gate.py (llama-server.exe → DST-пути) — **НЕ срочная, потом**;
+  она уже покрывается T22 (Layer 8, «адаптация verify под Linux/новый build») — отдельной задачей НЕ создавать.
+  Заметка добавлена в примечания G04 (TODO-SM70.md).
+- СВОДКА СЕССИИ (для сверки нового окна):
+  * Выполнено: T05–T12 (Layer 1–3) — 6 коммитов efc6f6b/25b07f4/0dfba67/3eac6bc (T08)/37fe434/b887c0d/a54ea9b/16c915e.
+  * G01: сборка PASS (build_log3, 0 ошибок) + runtime-чек HUMAN ок; [x] в TODO не проставлен — ждёт HUMAN.
+  * G02: сборка PASS (build 40 @ bda972e); ACCEPT в логе (ядро engages) ✓; tensor-часть — B01; rollback-часть
+    отложена (G00/baseline не сохранён, сток-бинарника нет; решение HUMAN: baseline-трек отложен).
+  * B01 [OPEN]: NCCL-краш tensor/TP2, воспроизводится при LLAMA_SM70_D256=0 (не вина порта);
+    next steps для HUMAN в BLOCKED.md (CUDA_LAUNCH_BLOCKING=1, NCCL_DEBUG=WARN, dmesg Xid, выключить spec-mtp, бисекция пресета).
+  * Следующий [HUMAN] гейт: G04 (СБОРКА ✓; runtime: `-kvu -np 4` ids ON==OFF на layer-треке — можно; TP2 — заблокировано B01;
+    -kvu × draft-mtp draft/accept > 0). [AGENT]-задач до G04 не осталось — порт-цикл стоит на G04.
+- Тронуто в этом коммите: TODO-SM70.md (примечания G04), BLOCKED.md (воспроизведение №2), журнал.

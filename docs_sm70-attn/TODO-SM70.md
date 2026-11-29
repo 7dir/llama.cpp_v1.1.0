@@ -96,6 +96,9 @@
 - [ ] **G04 [HUMAN]** — 🔨 СБОРКА + kvu-гейт
       адаптировать $SRC/verify/kvu_gate.py под новый build; `-kvu -np 4`: ids ON==OFF, 1 GPU и TP2;
       проверить -kvu × draft-mtp: счётчики draft/accept > 0 (апстрим баг #25345)
+      примечания (2026-11-29): СБОРКА PASS @ 16c915e (build_log.txt, 0 ошибок); tensor-часть гейта
+      заблокирована B01 (NCCL-краш, layer-режим работает); Linux-адаптация kvu_gate.py (llama-server.exe →
+      $DST/build/bin/llama-server) — НЕ срочная, делать позже, отдельной задачей [AGENT]
 
 ## Layer 4 — skinny + dequant
 - [ ] **T13 [AGENT]** — dequant-dispatch
