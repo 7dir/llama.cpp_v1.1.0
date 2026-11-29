@@ -310,3 +310,17 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   не зависит, печатает result после вычисления).
 - Проверка: `grep -n "LLAMA_SM70_KV_OCC"` → 1309 (коммент) + 1313 (getenv) ✓; diff блока SRC↔DST — только аннотация.
 - Тронуто: только src/llama-kv-cache.cpp (+13); сборку не запускал.
+
+## 2026-11-29 | T12 | MULTI_SEQ хук в server (Layer 3)
+- Перенесён блок из $SRC tools/server/server.cpp:177–224 (форк-коммиты be5db6f02 + 5df64be37) в
+  **server_prepare_params()** (v1.1.0-рефакторинг upstream #32154: подготовка params вынесена в отдельную
+  функцию, вызывается один раз, server.cpp:846 — до создания контекста, env успевает прочитать CUDA-бекенд).
+- Место: после auto-slots-блока, перед ctx_pool_auto_sized — та же относительная позиция, что в форке.
+- Адаптация (единственная): `!is_router_server` → `role_type != SERVER_ROLE_ROUTER` (v1.1.0-нативный guard,
+  server_role_detect; is_router_server в v1.1.0 удалён — см. T10). Тело блока 37/37 строк идентично форку (awk-diff).
+- Логика сохранена: auto LLAMA_SM70_D256_MULTI_SEQ=1 при unified && np>1 (покрывает и явный -kvu, и
+  auto-unified от auto-slots, т.к. стоит ПОСЛЕ n_parallel<0→4/kv_unified=true); пользовательское значение НЕ
+  перезаписывается (WRN); MULTI_SEQ!=1 → принудительный LLAMA_SM70_D256=0 (position-based путь на shared pool
+  неверен — сток честнее); DEC_WMAX auto-raise до min(np×(1+drafts), 8) при spec, если env не задан.
+- Проверка: `grep -rn "LLAMA_SM70_D256_MULTI_SEQ" tools/server/` → 4 ≥ 1 ✓.
+- Тронуто: только tools/server/server.cpp (+52 строки); сборку не запускал (G04 — HUMAN).

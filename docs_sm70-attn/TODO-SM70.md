@@ -88,7 +88,7 @@
 - [x] **T11 [AGENT]** — KV_OCC probe
       src/llama-kv-cache.cpp: перенести probe LLAMA_SM70_KV_OCC из $SRC (учесть апстрим #32380 kv-cells)
       проверка: `grep -n "LLAMA_SM70_KV_OCC" src/llama-kv-cache.cpp` найдено
-- [ ] **T12 [AGENT]** — MULTI_SEQ хук в server
+- [x] **T12 [AGENT]** — MULTI_SEQ хук в server
       авто-LLAMA_SM70_D256_MULTI_SEQ=1 при unified + np>1; ловить и авто-unified (auto-slots),
       не только явный -kvu; НИКОГДА не перезаписывать пользовательское значение;
       искать место в новом slot_sched (апстрим #32154), не на строке ~183
