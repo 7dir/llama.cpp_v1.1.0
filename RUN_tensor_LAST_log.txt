@@ -1,266 +1,319 @@
 ./RUN_TENSOR_2_SERVER_8080_tensor_DEV.sh
 RUN_TENSOR_sm70-attn.sh
 warn: LLAMA_ARG_MODELS_MAX environment variable is set, but will be overwritten by command line argument --models-max
-0.00.002.015 I srv  llama_server: initializing ...
-0.00.251.739 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
-0.00.251.746 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
-0.00.373.634 I srv    operator(): Available models (1):
-0.00.373.640 I srv    operator():   [    preset] Qwen3.8-27B
-0.00.373.758 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-0.00.373.768 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
-0.00.379.697 I srv  server_on_li: listening on http://0.0.0.0:8080
+0.00.001.734 I srv  llama_server: initializing ...
+0.00.265.772 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.265.779 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
+0.00.391.347 I srv    operator(): Available models (1):
+0.00.391.354 I srv    operator():   [    preset] Qwen3.8-27B
+0.00.391.474 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.391.484 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
+0.00.397.657 I srv  server_on_li: listening on http://0.0.0.0:8080
+0.07.049.373 I srv          load: spawning server instance with name=Qwen3.8-27B on port 51637
+0.07.049.438 I srv          load: spawning server instance with args:
+0.07.049.440 I srv          load:   /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/llama-server
+0.07.049.440 I srv          load:   --host
+0.07.049.440 I srv          load:   127.0.0.1
+0.07.049.441 I srv          load:   --jinja
+0.07.049.441 I srv          load:   --log-colors
+0.07.049.442 I srv          load:   on
+0.07.049.442 I srv          load:   --metrics
+0.07.049.443 I srv          load:   --port
+0.07.049.443 I srv          load:   51637
+0.07.049.444 I srv          load:   --props
+0.07.049.444 I srv          load:   --model-draft
+0.07.049.444 I srv          load:   /home/user/models/unsloth/Qwen3.8-27B-GGUF/MTP/mtp-Qwen3.8-27B-Q4_0.gguf
+0.07.049.445 I srv          load:   --cache-type-k-draft
+0.07.049.445 I srv          load:   f16
+0.07.049.445 I srv          load:   --cache-type-v-draft
+0.07.049.446 I srv          load:   f16
+0.07.049.446 I srv          load:   --spec-type
+0.07.049.446 I srv          load:   draft-mtp
+0.07.049.446 I srv          load:   --alias
+0.07.049.447 I srv          load:   Qwen3.8-27B
+0.07.049.447 I srv          load:   --batch-size
+0.07.049.447 I srv          load:   512
+0.07.049.448 I srv          load:   --ctx-size
+0.07.049.448 I srv          load:   32768
+0.07.049.448 I srv          load:   --cache-type-k
+0.07.049.449 I srv          load:   q4_0
+0.07.049.449 I srv          load:   --cache-type-v
+0.07.049.450 I srv          load:   q4_0
+0.07.049.453 I srv          load:   --flash-attn
+0.07.049.455 I srv          load:   on
+0.07.049.456 I srv          load:   --fit
+0.07.049.456 I srv          load:   off
+0.07.049.457 I srv          load:   --kv-unified
+0.07.049.457 I srv          load:   --load-mode
+0.07.049.457 I srv          load:   mmap
+0.07.049.458 I srv          load:   --model
+0.07.049.458 I srv          load:   /home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
+0.07.049.458 I srv          load:   --n-gpu-layers
+0.07.049.459 I srv          load:   99
+0.07.049.459 I srv          load:   --parallel
+0.07.049.460 I srv          load:   1
+0.07.049.460 I srv          load:   --split-mode
+0.07.049.460 I srv          load:   tensor
+0.07.049.461 I srv          load:   --threads
+0.07.049.461 I srv          load:   6
+0.07.049.461 I srv          load:   --threads-batch
+0.07.049.462 I srv          load:   6
+0.07.049.462 I srv          load:   --tensor-split
+0.07.049.462 I srv          load:   1,1
+0.07.049.463 I srv          load:   --ubatch-size
+0.07.049.463 I srv          load:   512
+[51637] warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host
+[51637] warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port
+[51637] warn: LLAMA_ARG_THREADS environment variable is set, but will be overwritten by command line argument --threads
+[51637] 0.00.219.801 I srv  llama_server: initializing ...
+[51637] 0.00.219.820 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[51637] 0.00.221.951 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[51637] 0.00.227.490 I srv    load_model: loading model '/home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
 
-0.11.955.901 I srv          load: spawning server instance with name=Qwen3.8-27B on port 52795
-0.11.956.011 I srv          load: spawning server instance with args:
-0.11.956.014 I srv          load:   /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/llama-server
-0.11.956.014 I srv          load:   --host
-0.11.956.014 I srv          load:   127.0.0.1
-0.11.956.015 I srv          load:   --jinja
-0.11.956.015 I srv          load:   --log-colors
-0.11.956.015 I srv          load:   on
-0.11.956.016 I srv          load:   --metrics
-0.11.956.016 I srv          load:   --port
-0.11.956.016 I srv          load:   52795
-0.11.956.016 I srv          load:   --props
-0.11.956.017 I srv          load:   --model-draft
-0.11.956.017 I srv          load:   /home/user/models/unsloth/Qwen3.8-27B-GGUF/MTP/mtp-Qwen3.8-27B-Q4_0.gguf
-0.11.956.017 I srv          load:   --cache-type-k-draft
-0.11.956.018 I srv          load:   f16
-0.11.956.018 I srv          load:   --cache-type-v-draft
-0.11.956.019 I srv          load:   f16
-0.11.956.019 I srv          load:   --spec-type
-0.11.956.019 I srv          load:   draft-mtp
-0.11.956.019 I srv          load:   --alias
-0.11.956.020 I srv          load:   Qwen3.8-27B
-0.11.956.020 I srv          load:   --batch-size
-0.11.956.020 I srv          load:   512
-0.11.956.021 I srv          load:   --ctx-size
-0.11.956.021 I srv          load:   32768
-0.11.956.021 I srv          load:   --cache-type-k
-0.11.956.021 I srv          load:   q4_0
-0.11.956.022 I srv          load:   --cache-type-v
-0.11.956.022 I srv          load:   q4_0
-0.11.956.022 I srv          load:   --flash-attn
-0.11.956.023 I srv          load:   on
-0.11.956.023 I srv          load:   --fit
-0.11.956.023 I srv          load:   off
-0.11.956.023 I srv          load:   --kv-unified
-0.11.956.024 I srv          load:   --load-mode
-0.11.956.024 I srv          load:   mmap
-0.11.956.024 I srv          load:   --model
-0.11.956.024 I srv          load:   /home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
-0.11.956.025 I srv          load:   --n-gpu-layers
-0.11.956.025 I srv          load:   99
-0.11.956.025 I srv          load:   --parallel
-0.11.956.025 I srv          load:   1
-0.11.956.026 I srv          load:   --split-mode
-0.11.956.026 I srv          load:   tensor
-0.11.956.026 I srv          load:   --threads
-0.11.956.027 I srv          load:   6
-0.11.956.027 I srv          load:   --threads-batch
-0.11.956.027 I srv          load:   6
-0.11.956.027 I srv          load:   --tensor-split
-0.11.956.028 I srv          load:   1,1
-0.11.956.029 I srv          load:   --ubatch-size
-0.11.956.029 I srv          load:   512
-[52795] warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host
-[52795] warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port
-[52795] warn: LLAMA_ARG_THREADS environment variable is set, but will be overwritten by command line argument --threads
-[52795] 0.00.214.045 I srv  llama_server: initializing ...
-[52795] 0.00.214.064 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
-[52795] 0.00.216.530 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-[52795] 0.00.222.764 I srv    load_model: loading model '/home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
-
-
-[52795] amd-server:1211702:1211702 [1] NCCL INFO ENV/Plugin: Could not find: libnccl-env.so
-[52795] amd-server:1211702:1211702 [1] NCCL INFO cudaDriverVersion 13000
-[52795] amd-server:1211702:1211702 [1] NCCL INFO Bootstrap: Using enp6s0:192.168.1.18<0>
-[52795] amd-server:1211702:1211702 [0] NCCL INFO NCCL version 2.32.6+cuda13.5
-[52795] amd-server:1211702:1211702 [0] NCCL INFO NCCL git version unknown unknown
-[52795] amd-server:1211702:1211775 [0] NCCL INFO Socket handshake magic 0x564ab9f2fc4b9d6c (built-in default)
-[52795] amd-server:1211702:1211777 [1] NCCL INFO NET/Plugin: Could not find: libnccl-net.so
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Could not open libibverbs.so
-[52795] amd-server:1211702:1211777 [1] NCCL INFO NET/IB : No device found.
-[52795] amd-server:1211702:1211777 [1] NCCL INFO NET/IB : Using [RO]; OOB enp6s0:192.168.1.18<0>
-[52795] 
-[52795] [2026-11-29 14:11:20] amd-server:1211702:1211777 [1] plugin/net.cc:229 (ncclNetPluginInit) NCCL ATTN Failed to initialize NET plugin IB
-[52795] amd-server:1211702:1211777 [1] NCCL INFO NET/Socket : Using [0]enp6s0:192.168.1.18<0> [1]br-c3317bec62ac:172.19.0.1<0>
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Initialized NET plugin Socket
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Assigned NET plugin Socket to comm
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Initialized NET plugin Socket
-[52795] amd-server:1211702:1211777 [1] NCCL INFO RMA/Plugin: Could not find: libnccl-rma.so
-[52795] amd-server:1211702:1211777 [1] NCCL INFO RMA/Plugin: Failed to initialize plugin 
-[52795] 
-[52795] [2026-11-29 14:11:20] amd-server:1211702:1211777 [1] transport/rma_socket.cc:32 (ncclRmaSocketProxyInit) NCCL WARN RMA/Socket : rma_socket requires GDRCopy; and GDR Copy is not available
-[52795] amd-server:1211702:1211777 [1] NCCL INFO RMA/Plugin: Failed to initialize plugin 
-[52795] amd-server:1211702:1211777 [1] NCCL INFO RMA/Plugin: Failed to initialize any plugin
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Assigned NET plugin Socket to comm
-[52795] amd-server:1211702:1211776 [0] NCCL INFO RMA/Plugin: Failed to initialize any plugin
-[52795] amd-server:1211702:1211777 [1] NCCL INFO GIN/Plugin: Could not find: libnccl-gin.so
-[52795] amd-server:1211702:1211777 [1] NCCL INFO GIN/Plugin: Failed to initialize any GIN plugin
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Using network Socket
-[52795] amd-server:1211702:1211776 [0] NCCL INFO GIN/Plugin: Failed to initialize any GIN plugin
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Using network Socket
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Loaded NVML from libnvidia-ml.so.1
-[52795] amd-server:1211702:1211777 [1] NCCL INFO [Rank 1] ncclCommInitAll comm 0x5d7bb78f29d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 43000 commId 0xeab40cc3ad71a5e4 - Init START
-[52795] amd-server:1211702:1211776 [0] NCCL INFO [Rank 0] ncclCommInitAll comm 0x5d7bb6e76e60 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 42000 commId 0xeab40cc3ad71a5e4 - Init START
-[52795] amd-server:1211702:1211777 [1] NCCL INFO RAS client listening socket at 127.0.0.1<28028>
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Bootstrap timings total 0.001416 (create 0.000052, send 0.000178, recv 0.000374, ring 0.000077, delay 0.000001)
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Bootstrap timings total 0.001388 (create 0.000073, send 0.000332, recv 0.000392, ring 0.000047, delay 0.000000)
-[52795] amd-server:1211702:1211776 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is empty, ignoring. (GPU affinity =  ; CPU affinity = 0-23).
-[52795] amd-server:1211702:1211776 [0] NCCL INFO NVLS multicast support is not available on dev 0, transport disabled, symmetric multimem disabled
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Rank 0: 2 Net devices
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Rank 0: 0 CollNet devices
-[52795] amd-server:1211702:1211777 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is empty, ignoring. (GPU affinity =  ; CPU affinity = 0-23).
-[52795] amd-server:1211702:1211777 [1] NCCL INFO NVLS multicast support is not available on dev 1, transport disabled, symmetric multimem disabled
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Rank 1: 2 Net devices
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Rank 1: 0 CollNet devices
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Local Net device counts across ranks: min 2 max 2
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Local CollNet device counts across ranks: min 0 max 0
-[52795] amd-server:1211702:1211776 [0] NCCL INFO comm 0x5d7bb6e76e60 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
-[52795] amd-server:1211702:1211777 [1] NCCL INFO comm 0x5d7bb78f29d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0 [2] -1/-1/-1->1->0 [3] 0/-1/-1->1->-1 [4] 0/-1/-1->1->-1 [5] 0/-1/-1->1->-1 [6] -1/-1/-1->1->0 [7] -1/-1/-1->1->0 [8] -1/-1/-1->1->0 [9] 0/-1/-1->1->-1 [10] 0/-1/-1->1->-1 [11] 0/-1/-1->1->-1
-[52795] amd-server:1211702:1211777 [1] NCCL INFO P2P Chunksize set to 524288
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Simple Buffer Size set to 4194304
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 00/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 01/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 02/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 03/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 04/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 05/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 06/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 07/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 08/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 09/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 10/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Channel 11/12 : 0 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1 [2] 1/-1/-1->0->-1 [3] -1/-1/-1->0->1 [4] -1/-1/-1->0->1 [5] -1/-1/-1->0->1 [6] 1/-1/-1->0->-1 [7] 1/-1/-1->0->-1 [8] 1/-1/-1->0->-1 [9] -1/-1/-1->0->1 [10] -1/-1/-1->0->1 [11] -1/-1/-1->0->1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO P2P Chunksize set to 524288
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Simple Buffer Size set to 4194304
-[52795] amd-server:1211702:1211777 [1] NCCL INFO PROFILER/Plugin: Could not find: libnccl-profiler.so
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Check P2P Type isAllDirectP2p 1 directMode 1 isAllCudaP2p 1
-[52795] amd-server:1211702:1211780 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 20
-[52795] amd-server:1211702:1211779 [0] NCCL INFO [Proxy Service] Device 1 CPU core 8
-[52795] amd-server:1211702:1211779 [1] NCCL INFO proxy listening socket at 192.168.1.18<52651>
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Check P2P Type isAllDirectP2p 1 directMode 1 isAllCudaP2p 1
-[52795] amd-server:1211702:1211781 [0] NCCL INFO [Proxy Service] Device 0 CPU core 4
-[52795] amd-server:1211702:1211781 [0] NCCL INFO proxy listening socket at 192.168.1.18<56929>
-[52795] amd-server:1211702:1211782 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 4
-[52795] amd-server:1211702:1211777 [1] NCCL INFO TUNER/Plugin: Could not find: libnccl-tuner.so
-[52795] amd-server:1211702:1211777 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
-[52795] amd-server:1211702:1211777 [1] NCCL INFO 12 coll channels, 12 collnet channels, 0 nvls channels, 16 p2p channels, 16 p2p channels per peer
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Rank 1 RMA strides: baseStride 0 userCtxStride 1 defaultUserStride 1 networkRmaSupport 0 (crossNic 1 contiguousRanksPerHost 2 numRmaCtx 1)
-[52795] amd-server:1211702:1211777 [1] NCCL INFO symmetricSupport 1, cuMemEnable 1, globalGinSupport 0, cuMemGdrSupport 1, contiguousRanksPerHost 2, crossNicSupport 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
-[52795] amd-server:1211702:1211776 [0] NCCL INFO 12 coll channels, 12 collnet channels, 0 nvls channels, 16 p2p channels, 16 p2p channels per peer
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Rank 0 RMA strides: baseStride 0 userCtxStride 1 defaultUserStride 1 networkRmaSupport 0 (crossNic 1 contiguousRanksPerHost 2 numRmaCtx 1)
-[52795] amd-server:1211702:1211776 [0] NCCL INFO symmetricSupport 1, cuMemEnable 1, globalGinSupport 0, cuMemGdrSupport 1, contiguousRanksPerHost 2, crossNicSupport 1
-[52795] amd-server:1211702:1211776 [0] NCCL INFO CC Off, workFifoBytes 1048576
-[52795] amd-server:1211702:1211777 [1] NCCL INFO ncclCommInitAll comm 0x5d7bb78f29d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 43000 commId 0xeab40cc3ad70.06.348.351 W resolve_fused_ops: layer 3 is assigned to device Meta() but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
-[52795] 0.06.348.358 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
-[52795] 0.06.446.263 I cmn          init: llama threadpool init, n_threads = 6
-[52795] 1a5e4 - Init COMPLETE
-[52795] amd-server:1211702:1211777 [1] NCCL INFO Init timings - ncclCommInitAll: rank 1 nranks 2 total 0.15 (kernels 0.07, alloc 0.04, bootstrap 0.00, allgathers 0.00, topo 0.02, graphs 0.00, connections 0.01, rest 0.01)
-[52795] amd-server:1211702:1211776 [0] NCCL INFO ncclCommInitAll comm 0x5d7bb6e76e60 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 42000 commId 0xeab40cc3ad71a5e4 - Init COMPLETE
-[52795] amd-server:1211702:1211776 [0] NCCL INFO Init timings - ncclCommInitAll: rank 0 nranks 2 total 0.15 (kernels 0.07, alloc 0.04, bootstrap 0.00, allgathers 0.00, topo 0.02, graphs 0.00, connections 0.01, rest 0.01)
-[52795] amd-server:1211702:1211702 [1] NCCL INFO Symmetric VA size=16GB
-[52795] amd-server:1211702:1211702 [0] NCCL INFO Symmetric VA size=16GB
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 00/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 00/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 01/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 01/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 02/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 02/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 03/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 03/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 04/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 04/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 05/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 05/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 06/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 06/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 07/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 07/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 08/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 08/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 09/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 09/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 10/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 10/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Channel 11/0 : 1[1] -> 0[0] via P2P/direct pointer
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Channel 11/0 : 0[0] -> 1[1] via P2P/direct pointer
-[52795] amd-server:1211702:1211783 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
-[52795] amd-server:1211702:1211784 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
-[52795] 
-[52795] [2026-11-29 14:11:21] amd-server:1211702:1211702 [1] enqueue/enqueue.cc:1970 (ncclLaunchKernel) NCCL WARN Cuda failure 'named symbol not found'
-[52795] amd-server:1211702:1211702 [1] NCCL INFO group.cc:482 (doLaunches) -> 1
-[52795] amd-server:1211702:1211702 [1] NCCL INFO group.cc:886 (groupLaunchLegacy) -> 1
-[52795] amd-server:1211702:1211702 [1] NCCL INFO group.cc:1152 (ncclGroupEndInternal) -> 1
-[52795] amd-server:1211702:1211702 [1] NCCL INFO group.cc:178 (ncclGroupEnd) -> 1
-[52795] /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/ggml/src/ggml-cuda/ggml-cuda.cu:122: CUDA error
-[52795] 0.06.657.949 E CUDA error: unhandled cuda error (run with NCCL_DEBUG=INFO for details)
-[52795] 0.06.657.956 E   current device: 1, in function ggml_backend_cuda_comm_allreduce_nccl at /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/ggml/src/ggml-cuda/ggml-cuda.cu:1446
-[52795] 0.06.657.957 E   ncclGroupEnd()
-[52795] [New LWP 1211782]
-[52795] [New LWP 1211781]
-[52795] [New LWP 1211780]
-[52795] [New LWP 1211779]
-[52795] [New LWP 1211778]
-[52795] [New LWP 1211733]
-[52795] [New LWP 1211732]
-[52795] [New LWP 1211731]
-[52795] [New LWP 1211730]
-[52795] [New LWP 1211729]
-[52795] [New LWP 1211728]
-[52795] [New LWP 1211727]
-[52795] [New LWP 1211726]
-[52795] [New LWP 1211725]
-[52795] [New LWP 1211724]
-[52795] [New LWP 1211723]
-[52795] [New LWP 1211722]
-[52795] [New LWP 1211721]
-[52795] [New LWP 1211720]
-[52795] [New LWP 1211719]
-[52795] [New LWP 1211718]
-[52795] [New LWP 1211717]
-[52795] [New LWP 1211716]
-[52795] [New LWP 1211715]
-[52795] [New LWP 1211714]
-[52795] [New LWP 1211713]
-[52795] [New LWP 1211712]
-[52795] [New LWP 1211711]
-[52795] [New LWP 1211710]
-[52795] [New LWP 1211709]
-[52795] [New LWP 1211708]
-[52795] [New LWP 1211707]
-[52795] [New LWP 1211706]
-[52795] [New LWP 1211705]
-[52795] [Thread debugging using libthread_db enabled]
-[52795] Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
-[52795] 0x000071c4d4d108d3 in __GI___wait4 (pid=1211785, stat_loc=0x0, options=0, usage=0x0) at ../sysdeps/unix/sysv/linux/wait4.c:30
-[52795] warning: 30	../sysdeps/unix/sysv/linux/wait4.c: Нет такого файла или каталога
-[52795] #0  0x000071c4d4d108d3 in __GI___wait4 (pid=1211785, stat_loc=0x0, options=0, usage=0x0) at ../sysdeps/unix/sysv/linux/wait4.c:30
-[52795] 30	in ../sysdeps/unix/sysv/linux/wait4.c
-[52795] #1  0x000071c4d533c113 in ggml_print_backtrace () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-base.so.1
-[52795] #2  0x000071c4d533c2bb in ggml_abort () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-base.so.1
-[52795] #3  0x000071c4cfd5db37 in ggml_cuda_error(char const*, char const*, char const*, int, char const*) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-cuda.so.1
-[52795] #4  0x000071c4cfd6966a in ggml_backend_cuda_comm_allreduce_nccl(ggml_backend_cuda_comm_context*, ggml_tensor**) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-cuda.so.1
-[52795] #5  0x000071c4d5376345 in ggml_backend_meta_graph_compute(ggml_backend*, ggml_cgraph*) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-base.so.1
-[52795] #6  0x000071c4d535c49a in ggml_backend_sched_graph_compute_async () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-base.so.1
-[52795] #7  0x000071c4d3e9decc in llama_context::graph_compute(ggml_cgraph*, bool) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama.so.1
-[52795] #8  0x000071c4d3ea15ad in llama_context::process_ubatch(llama_ubatch const&, llm_graph_type, llama_memory_context_i*, ggml_status&) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama.so.1
-[52795] #9  0x000071c4d3eabca6 in llama_context::decode(llama_batch_ext const&) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama.so.1
-[52795] #10 0x000071c4d48b0b81 in common_init_from_params(common_params&, bool) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama-common.so.1
-[52795] #11 0x000071c4d55f75d0 in server_context_impl::load_model(common_params&) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama-server-impl.so
-[52795] #12 0x000071c4d550d4c4 in server_run(common_params&, int, char**, server_role&, server_run_opts const&) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama-server-impl.so
-[52795] #13 0x000071c4d550e920 in llama_server(int, char**) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama-server-impl.so
-[52795] #14 0x000071c4d4c2a1ca in __libc_start_call_main (main=main@entry=0x5d7bad7212d0 <main>, argc=argc@entry=51, argv=argv@entry=0x7ffccc407ae8) at ../sysdeps/nptl/libc_start_call_main.h:58
-[52795] warning: 58	../sysdeps/nptl/libc_start_call_main.h: Нет такого файла или каталога
-[52795] #15 0x000071c4d4c2a28b in __libc_start_main_impl (main=0x5d7bad7212d0 <main>, argc=51, argv=0x7ffccc407ae8, init=<optimized out>, fini=<optimized out>, rtld_fini=<optimized out>, stack_end=0x7ffccc407ad8) at ../csu/libc-start.c:360
-[52795] warning: 360	../csu/libc-start.c: Нет такого файла или каталога
-[52795] #16 0x00005d7bad721305 in _start ()
-[52795] [Inferior 1 (process 1211702) detached]
-
-^C0.23.315.961 I srv    operator(): operator(): cleaning up before exit...
-0.23.316.128 I srv    unload_all: stopping model instance name=Qwen3.8-27B
-0.23.562.024 I srv           run: instance name=Qwen3.8-27B exited with status 1
+[51637] amd-server:1239976:1239976 [1] NCCL INFO ENV/Plugin: Could not find: libnccl-env.so
+[51637] amd-server:1239976:1239976 [1] NCCL INFO cudaDriverVersion 13000
+[51637] amd-server:1239976:1239976 [1] NCCL INFO Bootstrap: Using enp6s0:192.168.1.18<0>
+[51637] amd-server:1239976:1239976 [0] NCCL INFO NCCL version 2.32.6+cuda13.5
+[51637] amd-server:1239976:1239976 [0] NCCL INFO NCCL git version unknown unknown
+[51637] amd-server:1239976:1240383 [0] NCCL INFO Socket handshake magic 0x564ab9f2fc4b9d6c (built-in default)
+[51637] amd-server:1239976:1240384 [0] NCCL INFO NET/Plugin: Could not find: libnccl-net.so
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Could not open libibverbs.so
+[51637] amd-server:1239976:1240384 [0] NCCL INFO NET/IB : No device found.
+[51637] amd-server:1239976:1240384 [0] NCCL INFO NET/IB : Using [RO]; OOB enp6s0:192.168.1.18<0>
+[51637] 
+[51637] [2026-11-29 14:48:00] amd-server:1239976:1240384 [0] plugin/net.cc:229 (ncclNetPluginInit) NCCL ATTN Failed to initialize NET plugin IB
+[51637] amd-server:1239976:1240384 [0] NCCL INFO NET/Socket : Using [0]enp6s0:192.168.1.18<0> [1]br-c3317bec62ac:172.19.0.1<0>
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Initialized NET plugin Socket
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Assigned NET plugin Socket to comm
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Initialized NET plugin Socket
+[51637] amd-server:1239976:1240384 [0] NCCL INFO RMA/Plugin: Could not find: libnccl-rma.so
+[51637] amd-server:1239976:1240384 [0] NCCL INFO RMA/Plugin: Failed to initialize plugin 
+[51637] 
+[51637] [2026-11-29 14:48:00] amd-server:1239976:1240384 [0] transport/rma_socket.cc:32 (ncclRmaSocketProxyInit) NCCL WARN RMA/Socket : rma_socket requires GDRCopy; and GDR Copy is not available
+[51637] amd-server:1239976:1240384 [0] NCCL INFO RMA/Plugin: Failed to initialize plugin 
+[51637] amd-server:1239976:1240384 [0] NCCL INFO RMA/Plugin: Failed to initialize any plugin
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Assigned NET plugin Socket to comm
+[51637] amd-server:1239976:1240385 [1] NCCL INFO RMA/Plugin: Failed to initialize any plugin
+[51637] amd-server:1239976:1240384 [0] NCCL INFO GIN/Plugin: Could not find: libnccl-gin.so
+[51637] amd-server:1239976:1240384 [0] NCCL INFO GIN/Plugin: Failed to initialize any GIN plugin
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Using network Socket
+[51637] amd-server:1239976:1240385 [1] NCCL INFO GIN/Plugin: Failed to initialize any GIN plugin
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Using network Socket
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Loaded NVML from libnvidia-ml.so.1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO [Rank 0] ncclCommInitAll comm 0x59667e525080 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 42000 commId 0x69ca02b6af737030 - Init START
+[51637] amd-server:1239976:1240385 [1] NCCL INFO [Rank 1] ncclCommInitAll comm 0x59667efa0bf0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 43000 commId 0x69ca02b6af737030 - Init START
+[51637] amd-server:1239976:1240385 [1] NCCL INFO RAS client listening socket at 127.0.0.1<28028>
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Bootstrap timings total 0.001961 (create 0.000052, send 0.000221, recv 0.000318, ring 0.000044, delay 0.000001)
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Bootstrap timings total 0.001879 (create 0.000067, send 0.000305, recv 0.000312, ring 0.000061, delay 0.000000)
+[51637] amd-server:1239976:1240384 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is empty, ignoring. (GPU affinity =  ; CPU affinity = 0-23).
+[51637] amd-server:1239976:1240384 [0] NCCL INFO NVLS multicast support is not available on dev 0, transport disabled, symmetric multimem disabled
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Rank 0: 2 Net devices
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Rank 0: 0 CollNet devices
+[51637] amd-server:1239976:1240385 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is empty, ignoring. (GPU affinity =  ; CPU affinity = 0-23).
+[51637] amd-server:1239976:1240385 [1] NCCL INFO NVLS multicast support is not available on dev 1, transport disabled, symmetric multimem disabled
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Rank 1: 2 Net devices
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Rank 1: 0 CollNet devices
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Local Net device counts across ranks: min 2 max 2
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Local CollNet device counts across ranks: min 0 max 0
+[51637] amd-server:1239976:1240384 [0] NCCL INFO comm 0x59667e525080 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+[51637] amd-server:1239976:1240385 [1] NCCL INFO comm 0x59667efa0bf0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 00/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 01/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 02/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 03/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 04/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 05/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 06/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 07/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 08/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 09/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 10/12 : 0 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Channel 11/12 : 0 1
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0 [2] -1/-1/-1->1->0 [3] 0/-1/-1->1->-1 [4] 0/-1/-1->1->-1 [5] 0/-1/-1->1->-1 [6] -1/-1/-1->1->0 [7] -1/-1/-1->1->0 [8] -1/-1/-1->1->0 [9] 0/-1/-1->1->-1 [10] 0/-1/-1->1->-1 [11] 0/-1/-1->1->-1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1 [2] 1/-1/-1->0->-1 [3] -1/-1/-1->0->1 [4] -1/-1/-1->0->1 [5] -1/-1/-1->0->1 [6] 1/-1/-1->0->-1 [7] 1/-1/-1->0->-1 [8] 1/-1/-1->0->-1 [9] -1/-1/-1->0->1 [10] -1/-1/-1->0->1 [11] -1/-1/-1->0->1
+[51637] amd-server:1239976:1240385 [1] NCCL INFO P2P Chunksize set to 524288
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Simple Buffer Size set to 4194304
+[51637] amd-server:1239976:1240384 [0] NCCL INFO P2P Chunksize set to 524288
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Simple Buffer Size set to 4194304
+[51637] amd-server:1239976:1240385 [1] NCCL INFO PROFILER/Plugin: Could not find: libnccl-profiler.so
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Check P2P Type isAllDirectP2p 1 directMode 1 isAllCudaP2p 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO PROFILER/Plugin: Could not find: libnccl-profiler.so
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Check P2P Type isAllDirectP2p 1 directMode 1 isAllCudaP2p 1
+[51637] amd-server:1239976:1240387 [0] NCCL INFO [Proxy Service] Device 1 CPU core 10
+[51637] amd-server:1239976:1240387 [1] NCCL INFO proxy listening socket at 192.168.1.18<43757>
+[51637] amd-server:1239976:1240388 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 4
+[51637] amd-server:1239976:1240389 [0] NCCL INFO [Proxy Service] Device 0 CPU core 4
+[51637] amd-server:1239976:1240389 [0] NCCL INFO proxy listening socket at 192.168.1.18<58209>
+[51637] amd-server:1239976:1240390 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 14
+[51637] amd-server:1239976:1240384 [0] NCCL INFO TUNER/Plugin: Could not find: libnccl-tuner.so
+[51637] amd-server:1239976:1240384 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+[51637] amd-server:1239976:1240384 [0] NCCL INFO 12 coll channels, 12 collnet channels, 0 nvls channels, 16 p2p channels, 16 p2p channels per peer
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Rank 0 RMA strides: baseStride 0 userCtxStride 1 defaultUserStride 1 networkRmaSupport 0 (crossNic 1 contiguousRanksPerHost 2 numRmaCtx 1)
+[51637] amd-server:1239976:1240384 [0] NCCL INFO symmetricSupport 1, cuMemEnable 1, globalGinSupport 0, cuMemGdrSupport 1, contiguousRanksPerHost 2, crossNicSupport 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO CC Off, workFifoBytes 1048576
+[51637] amd-server:1239976:1240385 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+[51637] amd-server:1239976:1240385 [1] NCCL INFO 12 coll channels, 12 collnet channels, 0 nvls channels, 16 p2p channels, 16 p2p channels per peer
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Rank 1 RMA strides: baseStride 0 userCtxStride 1 defaultUserStride 1 networkRmaSupport 0 (crossNic 1 contiguousRanksPerHost 2 numRmaCtx 1)
+[51637] amd-server:1239976:1240385 [1] NCCL INFO symmetricSupport 1, cuMemEnable 1, globalGinSupport 0, cuMemGdrSupport 1, contiguousRanksPerHost 2, crossNicSupport 1
+[51637] amd-server:1239976:1240384 [0] NCCL INFO ncclCommI0.17.425.086 W resolve_fused_ops: layer 3 is assigned to device Meta() but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
+[51637] 0.17.425.103 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
+[51637] 0.17.514.658 I cmn          init: llama threadpool init, n_threads = 6
+[51637] [sm70-d256-dec dbg] Q ne=(256,2,12,1) type=0 nb=(4,12288,1024,24576) | K ne=(256,256,2,1) | dst ne=(256,12,2,1)
+[51637] [sm70-d256-dec dbg] mask type=1 ne=(256,2,1) nb=(2,512,1024) q_len=2 kv_len=256 splits=1
+[51637] [sm70-d256-dec dbg] last-q scan: live=2 first=0.000000 mid=-inf last=-inf
+[51637] 0.18.531.103 I common_speculative_init_result: loading draft model '/home/user/models/unsloth/Qwen3.8-27B-GGUF/MTP/mtp-Qwen3.8-27B-Q4_0.gguf'
+[51637] nitAll comm 0x59667e525080 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 42000 commId 0x69ca02b6af737030 - Init COMPLETE
+[51637] amd-server:1239976:1240384 [0] NCCL INFO Init timings - ncclCommInitAll: rank 0 nranks 2 total 0.13 (kernels 0.03, alloc 0.05, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.01, rest 0.01)
+[51637] amd-server:1239976:1240385 [1] NCCL INFO ncclCommInitAll comm 0x59667efa0bf0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 43000 commId 0x69ca02b6af737030 - Init COMPLETE
+[51637] amd-server:1239976:1240385 [1] NCCL INFO Init timings - ncclCommInitAll: rank 1 nranks 2 total 0.13 (kernels 0.03, alloc 0.05, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.02, rest 0.01)
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Initialized NET plugin Socket
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Assigned NET plugin Socket to comm
+[51637] amd-server:1239976:1240406 [0] NCCL INFO RMA/Plugin: Failed to initialize any plugin
+[51637] amd-server:1239976:1240406 [0] NCCL INFO GIN/Plugin: Failed to initialize any GIN plugin
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Using network Socket
+[51637] amd-server:1239976:1240406 [0] NCCL INFO [Rank 0] ncclCommInitAll comm 0x596695bf73f0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 42000 commId 0x186c6d306f6b7d28 - Init START
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Initialized NET plugin Socket
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Assigned NET plugin Socket to comm
+[51637] amd-server:1239976:1240407 [1] NCCL INFO RMA/Plugin: Failed to initialize any plugin
+[51637] amd-server:1239976:1240407 [1] NCCL INFO GIN/Plugin: Failed to initialize any GIN plugin
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Using network Socket
+[51637] amd-server:1239976:1240407 [1] NCCL INFO [Rank 1] ncclCommInitAll comm 0x5966966177d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 43000 commId 0x186c6d306f6b7d28 - Init START
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Bootstrap timings total 0.001697 (create 0.000057, send 0.000250, recv 0.000780, ring 0.000050, delay 0.000000)
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Bootstrap timings total 0.001209 (create 0.000068, send 0.000253, recv 0.000428, ring 0.000222, delay 0.000000)
+[51637] amd-server:1239976:1240407 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is empty, ignoring. (GPU affinity =  ; CPU affinity = 0-23).
+[51637] amd-server:1239976:1240407 [1] NCCL INFO NVLS multicast support is not available on dev 1, transport disabled, symmetric multimem disabled
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Rank 1: 2 Net devices
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Rank 1: 0 CollNet devices
+[51637] amd-server:1239976:1240406 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is empty, ignoring. (GPU affinity =  ; CPU affinity = 0-23).
+[51637] amd-server:1239976:1240406 [0] NCCL INFO NVLS multicast support is not available on dev 0, transport disabled, symmetric multimem disabled
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Rank 0: 2 Net devices
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Rank 0: 0 CollNet devices
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Local Net device counts across ranks: min 2 max 2
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Local CollNet device counts across ranks: min 0 max 0
+[51637] amd-server:1239976:1240406 [0] NCCL INFO comm 0x596695bf73f0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+[51637] amd-server:1239976:1240407 [1] NCCL INFO comm 0x5966966177d0 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 00/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 01/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 02/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 03/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 04/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 05/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 06/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 07/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 08/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 09/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Channel 10/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Chan0.19.466.813 W resolve_fused_ops: layer 64 is assigned to device Meta() but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
+[51637] 0.19.466.818 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
+[51637] 0.19.514.138 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 32768, kv_unified = 'true'
+[51637] 0.19.514.190 W set_sampler: backend sampling not supported with SPLIT_MODE_TENSOR; using CPU
+[51637] 0.19.514.190 W spec common_specu: backend offload failed for seq_id=0; using CPU sampler
+[51637] 0.19.514.874 W h_nextn_dev_alloc: the device has no events, extracting the h_nextn rows to host memory
+[51637] 0.19.569.083 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+[51637] 0.19.569.160 I srv  server_run_i: model loaded
+[51637] 0.19.569.789 I srv  server_on_li: listening on http://127.0.0.1:51637
+[51637] nel 11/12 : 0 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1 [2] 1/-1/-1->0->-1 [3] -1/-1/-1->0->1 [4] -1/-1/-1->0->1 [5] -1/-1/-1->0->1 [6] 1/-1/-1->0->-1 [7] 1/-1/-1->0->-1 [8] 1/-1/-1->0->-1 [9] -1/-1/-1->0->1 [10] -1/-1/-1->0->1 [11] -1/-1/-1->0->1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO P2P Chunksize set to 524288
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Simple Buffer Size set to 4194304
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0 [2] -1/-1/-1->1->0 [3] 0/-1/-1->1->-1 [4] 0/-1/-1->1->-1 [5] 0/-1/-1->1->-1 [6] -1/-1/-1->1->0 [7] -1/-1/-1->1->0 [8] -1/-1/-1->1->0 [9] 0/-1/-1->1->-1 [10] 0/-1/-1->1->-1 [11] 0/-1/-1->1->-1
+[51637] amd-server:1239976:1240407 [1] NCCL INFO P2P Chunksize set to 524288
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Simple Buffer Size set to 4194304
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Check P2P Type isAllDirectP2p 1 directMode 1 isAllCudaP2p 1
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Check P2P Type isAllDirectP2p 1 directMode 1 isAllCudaP2p 1
+[51637] amd-server:1239976:1240408 [0] NCCL INFO [Proxy Service] Device 0 CPU core 10
+[51637] amd-server:1239976:1240408 [0] NCCL INFO proxy listening socket at 192.168.1.18<41271>
+[51637] amd-server:1239976:1240409 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 10
+[51637] amd-server:1239976:1240410 [0] NCCL INFO [Proxy Service] Device 1 CPU core 10
+[51637] amd-server:1239976:1240410 [1] NCCL INFO proxy listening socket at 192.168.1.18<35839>
+[51637] amd-server:1239976:1240411 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 17
+[51637] amd-server:1239976:1240406 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+[51637] amd-server:1239976:1240406 [0] NCCL INFO 12 coll channels, 12 collnet channels, 0 nvls channels, 16 p2p channels, 16 p2p channels per peer
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Rank 0 RMA strides: baseStride 0 userCtxStride 1 defaultUserStride 1 networkRmaSupport 0 (crossNic 1 contiguousRanksPerHost 2 numRmaCtx 1)
+[51637] amd-server:1239976:1240406 [0] NCCL INFO symmetricSupport 1, cuMemEnable 1, globalGinSupport 0, cuMemGdrSupport 1, contiguousRanksPerHost 2, crossNicSupport 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO CC Off, workFifoBytes 1048576
+[51637] amd-server:1239976:1240407 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+[51637] amd-server:1239976:1240407 [1] NCCL INFO 12 coll channels, 12 collnet channels, 0 nvls channels, 16 p2p channels, 16 p2p channels per peer
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Rank 1 RMA strides: baseStride 0 userCtxStride 1 defaultUserStride 1 networkRmaSupport 0 (crossNic 1 contiguousRanksPerHost 2 numRmaCtx 1)
+[51637] amd-server:1239976:1240407 [1] NCCL INFO symmetricSupport 1, cuMemEnable 1, globalGinSupport 0, cuMemGdrSupport 1, contiguousRanksPerHost 2, crossNicSupport 1
+[51637] amd-server:1239976:1240406 [0] NCCL INFO ncclCommInitAll comm 0x596695bf73f0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 42000 commId 0x186c6d306f6b7d28 - Init COMPLETE
+[51637] amd-server:1239976:1240406 [0] NCCL INFO Init timings - ncclCommInitAll: rank 0 nranks 2 total 0.05 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.02, graphs 0.00, connections 0.02, rest 0.01)
+[51637] amd-server:1239976:1240407 [1] NCCL INFO ncclCommInitAll comm 0x5966966177d0 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 43000 commId 0x186c6d306f6b7d28 - Init COMPLETE
+[51637] amd-server:1239976:1240407 [1] NCCL INFO Init timings - ncclCommInitAll: rank 1 nranks 2 total 0.05 (kernels 0.00, alloc 0.00, bootstrap 0.00, allgathers 0.00, topo 0.02, graphs 0.00, connections 0.02, rest 0.01)
+[51637] 0.19.569.912 I srv    operator(): child server monitoring thread started, waiting for EOF on stdin...
+[51637] 0.34.351.046 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+[51637] 0.34.351.257 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+[51637] 0.35.959.266 I slot print_timing: id  0 | task 0 | prompt eval time =     994.75 ms /    55 tokens (   18.09 ms per token,    55.29 tokens per second)
+[51637] 0.35.959.270 I slot print_timing: id  0 | task 0 |        eval time =     613.19 ms /    37 tokens (   17.03 ms per token,    58.71 tokens per second)
+[51637] 0.35.959.271 I slot print_timing: id  0 | task 0 |       total time =    1607.94 ms /    92 tokens
+[51637] 0.35.959.277 I slot print_timing: id  0 | task 0 |    graphs reused =         13
+[51637] 0.35.959.278 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+[51637] 0.35.959.282 I slot print_timing: id  0 | task 0 | draft acceptance = 0.52381 (   22 accepted /    42 generated), mean len =  2.57
+[51637] 0.35.959.339 I slot      release: id  0 | task 0 | stop processing: n_tokens = 91, truncated = 0
+[51637] 1.04.169.641 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 91, t_last = 72565304336
+[51637] 1.04.458.632 I slot launch_slot_: id  0 | task 18 | processing task, is_child = 0
+[51637] 1.07.858.580 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   4098, progress = 0.17, t =   3.12 s / 1313.09 tokens per second
+[51637] 1.08.230.738 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   4610, progress = 0.19, t =   3.49 s / 1320.06 tokens per second
+[51637] 1.08.601.413 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   5122, progress = 0.21, t =   3.86 s / 1326.36 tokens per second
+[51637] 1.08.978.834 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   5634, progress = 0.23, t =   4.24 s / 1329.36 tokens per second
+[51637] 1.09.358.760 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   6146, progress = 0.25, t =   4.62 s / 1331.17 tokens per second
+[51637] 1.09.734.722 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   6658, progress = 0.27, t =   4.99 s / 1334.16 tokens per second
+[51637] 1.10.114.480 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   7170, progress = 0.29, t =   5.37 s / 1335.12 tokens per second
+[51637] 1.10.497.596 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   7682, progress = 0.31, t =   5.75 s / 1335.24 tokens per second
+[51637] 1.10.883.476 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   8194, progress = 0.33, t =   6.14 s / 1335.31 tokens per second
+[51637] 1.11.266.011 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   8706, progress = 0.35, t =   6.52 s / 1335.99 tokens per second
+[51637] 1.11.647.991 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   9218, progress = 0.37, t =   6.90 s / 1336.08 tokens per second
+[51637] 1.12.028.998 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =   9730, progress = 0.39, t =   7.28 s / 1336.95 tokens per second
+[51637] 1.12.422.155 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  10242, progress = 0.41, t =   7.67 s / 1335.87 tokens per second
+[51637] 1.12.808.451 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  10754, progress = 0.43, t =   8.05 s / 1335.18 tokens per second
+[51637] 1.13.206.522 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  11266, progress = 0.45, t =   8.45 s / 1333.34 tokens per second
+[51637] 1.13.606.733 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  11778, progress = 0.47, t =   8.85 s / 1331.12 tokens per second
+[51637] 1.13.998.942 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  12290, progress = 0.49, t =   9.24 s / 1330.30 tokens per second
+[51637] 1.14.402.363 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  12802, progress = 0.51, t =   9.64 s / 1327.78 tokens per second
+[51637] 1.14.803.552 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  13314, progress = 0.53, t =  10.04 s / 1325.72 tokens per second
+[51637] 1.15.204.809 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  13826, progress = 0.55, t =  10.44 s / 1324.01 tokens per second
+[51637] 1.15.600.355 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  14338, progress = 0.57, t =  10.84 s / 1322.75 tokens per second
+[51637] 1.16.005.612 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  14850, progress = 0.59, t =  11.24 s / 1321.23 tokens per second
+[51637] 1.16.409.994 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  15362, progress = 0.61, t =  11.64 s / 1319.48 tokens per second
+[51637] 1.16.820.197 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  15874, progress = 0.63, t =  12.05 s / 1317.25 tokens per second
+[51637] 1.17.231.292 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  16386, progress = 0.65, t =  12.46 s / 1314.71 tokens per second
+[51637] 1.17.640.712 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  16898, progress = 0.67, t =  12.87 s / 1313.11 tokens per second
+[51637] 1.18.053.333 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  17410, progress = 0.69, t =  13.28 s / 1311.03 tokens per second
+[51637] 1.18.473.693 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  17922, progress = 0.71, t =  13.70 s / 1308.36 tokens per second
+[51637] 1.18.893.982 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  18434, progress = 0.73, t =  14.12 s / 1305.77 tokens per second
+[51637] 1.19.314.333 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  18946, progress = 0.76, t =  14.54 s / 1303.29 tokens per second
+[51637] 1.19.732.978 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  19458, progress = 0.78, t =  14.96 s / 1300.97 tokens per second
+[51637] 1.20.152.253 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  19970, progress = 0.80, t =  15.37 s / 1299.04 tokens per second
+[51637] 1.20.579.946 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  20482, progress = 0.82, t =  15.80 s / 1296.42 tokens per second
+[51637] 1.21.010.298 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  20994, progress = 0.84, t =  16.23 s / 1293.81 tokens per second
+[51637] 1.21.442.134 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  21506, progress = 0.86, t =  16.66 s / 1291.13 tokens per second
+[51637] 1.21.874.194 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  22018, progress = 0.88, t =  17.09 s / 1288.37 tokens per second
+[51637] 1.22.298.678 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  22530, progress = 0.90, t =  17.51 s / 1286.42 tokens per second
+[51637] 1.22.732.076 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  23042, progress = 0.92, t =  17.94 s / 1284.13 tokens per second
+[51637] 1.23.168.422 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  23554, progress = 0.94, t =  18.38 s / 1281.56 tokens per second
+[51637] 1.23.605.820 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  24066, progress = 0.96, t =  18.82 s / 1279.00 tokens per second
+[51637] 1.24.044.811 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  24578, progress = 0.98, t =  19.25 s / 1276.63 tokens per second
+[51637] 1.24.168.726 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  24606, progress = 0.98, t =  19.68 s / 1250.14 tokens per second
+[51637] 1.24.866.872 I slot print_timing: id  0 | task 18 | prompt processing, n_tokens =  25114, progress = 1.00, t =  20.27 s / 1238.79 tokens per second
+[51637] 1.28.256.865 I slot print_timing: id  0 | task 18 | n_gen =    177, tg =  58.18 t/s, tg_3s =  58.51 t/s
+[51637] 1.31.287.620 I slot print_timing: id  0 | task 18 | n_gen =    446, tg =  73.48 t/s, tg_3s =  88.76 t/s
+[51637] 1.34.300.442 I slot print_timing: id  0 | task 18 | n_gen =    726, tg =  79.94 t/s, tg_3s =  92.94 t/s
+[51637] 1.37.341.715 I slot print_timing: id  0 | task 18 | n_gen =    905, tg =  74.65 t/s, tg_3s =  58.86 t/s
+[51637] 1.40.363.957 I slot print_timing: id  0 | task 18 | n_gen =   1065, tg =  70.31 t/s, tg_3s =  52.94 t/s
+[51637] 1.43.404.725 I slot print_timing: id  0 | task 18 | n_gen =   1281, tg =  70.43 t/s, tg_3s =  71.03 t/s
+[51637] 1.46.434.928 I slot print_timing: id  0 | task 18 | n_gen =   1457, tg =  68.67 t/s, tg_3s =  58.08 t/s
+[51637] 1.49.436.663 I slot print_timing: id  0 | task 18 | n_gen =   1638, tg =  67.63 t/s, tg_3s =  60.30 t/s
+[51637] 1.52.449.034 I slot print_timing: id  0 | task 18 | n_gen =   1811, tg =  66.50 t/s, tg_3s =  57.43 t/s
+[51637] 1.55.481.653 I slot print_timing: id  0 | task 18 | n_gen =   1974, tg =  65.22 t/s, tg_3s =  53.75 t/s
+[51637] 1.58.494.402 I slot print_timing: id  0 | task 18 | n_gen =   2137, tg =  64.22 t/s, tg_3s =  54.10 t/s
+[51637] 2.01.497.460 I slot print_timing: id  0 | task 18 | n_gen =   2284, tg =  62.95 t/s, tg_3s =  48.95 t/s
+[51637] 2.04.520.956 I slot print_timing: id  0 | task 18 | n_gen =   2477, tg =  63.02 t/s, tg_3s =  63.83 t/s
+[51637] 2.07.529.762 I slot print_timing: id  0 | task 18 | n_gen =   2644, tg =  62.49 t/s, tg_3s =  55.50 t/s
+[51637] 2.10.530.319 I slot print_timing: id  0 | task 18 | n_gen =   2893, tg =  63.84 t/s, tg_3s =  82.98 t/s
+[51637] 2.12.517.670 W srv          stop: cancel task, id_task = 18
+[51637] 2.12.559.065 I slot      release: id  0 | task 18 | stop processing: n_tokens = 28284, truncated = 0
+^C[51637] 2.18.858.507 I srv    operator(): operator(): cleaning up before exit...
+2.26.844.062 I srv    operator(): operator(): cleaning up before exit...
+2.26.844.247 I srv    unload_all: stopping model instance name=Qwen3.8-27B
+[51637] 2.19.693.624 I srv    operator(): exit command received, exiting...
+2.28.288.835 I srv           run: instance name=Qwen3.8-27B exited with status 0
