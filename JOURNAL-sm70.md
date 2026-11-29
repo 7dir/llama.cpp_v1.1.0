@@ -609,3 +609,30 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   NEW-WINDOW-PROMPT.md). B01 — HUMAN-трек. G05-runtime — ждёт освобождения сервера.
 - Тронуто: verify/gdn_chunk_ab.sh (упрощение, bash -n OK), BLOCKED.md (B01 update),
   TODO-SM70.md (прим. G04/G06), этот журнал.
+
+## 2026-11-29 | T17 [AGENT] | Аудит #27408 (mtmd × dflash) в v1.1.0: ПОКРЫТ → T18 SKIPPED (D3)
+- Метод: grep-маркеры (has_embd / pos_max / M-RoPE) + построчная сверка
+  common/speculative.cpp DST (3759 строк, стоковый: 0 sm70-маркеров) vs $SRC (3231). До строки
+  984 файлы идентичны (simple/eagle3). Форк — монолитный dflash (флаги is_dflash2/is_dspark/
+  is_lilicorr, 984–1549); v1.1.0 — сплит #32016: base draft_dflash 984–1373 + dspark 1374 / dflash2
+  1631 / lilicorr 1794 (final : base). process() производными НЕ переопределяется → единственная
+  точка интеграции фиксов = base process(), она покрыта.
+- Карта 3-х правок форка (ref fishlikeX/sm70-attn#2) по вариантам v1.1.0:
+  1) skip pinned M-RoPE embd-batch (pos_pinned && n_rows>1): ЕСТЬ в стоке — base process()
+     DST 1222–1227; наследуют все 4 варианта. (Уточнение предв. сверки: маркеры 648/659 =
+     стоковый EAGLE3, идентичен в обоих файлах; dflash-часть — п.1–3.)
+  2) zero-fill дыры fill_holes() (SRC def 1197, зв. 1277 process / 1359 draft; члены zeros/
+     zeros_warned 1004–1006; is_mrope 1015/1118 — мёртвая переменная): НЕТ в DST. Это воркараунд
+     под старый row-аллокатор («batch allocator rejects any batch that starts past seq_pos_max+1»);
+     в v1.1.0 draft-cache = cell-based llama_memory/llama-kv-cells: дыры легальны
+     (llama-kv-cache.cpp:1310 «holes left by finished or rolled-back sequences»), M-RoPE-гэпы
+     разрешаются явно (llama-kv-cache.cpp:2169 «nearest cell ... resolves M-RoPE gaps»); коммент
+     DST:1222 «the draft can jump over the gap» — skip без fill — штатный дизайн.
+  3) noise block @ dp.pos0: сохранён (base draft() DST 1304–1312; dspark/dflash2/lilicorr
+     1513/1681/1860); pre-seed fill_holes не нужен (п.2).
+- batch_ext (#32306/#32356): ТОЛЬКО в DST (dspark/lilicorr state via
+  llama_batch_ext_select_n_embd_state, DST:1385); в форке отсутствует → переносить нечего.
+- ИТОГ: разрывов нет → план переноса пуст; T18 закрыт как SKIPPED (D3) — нотация [~]
+  (пропущено, не [x]: [x] оставлено за выполненными). G07 остаётся: runtime-подтверждение
+  (image request под draft-mtp → 200 + описание; acceptance не упал). Исходники не тронуты.
+- Тронуто: TODO-SM70.md (T17 [x], T18 [~]), этот журнал.

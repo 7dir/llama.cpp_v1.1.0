@@ -146,14 +146,18 @@
 
 
 ## Layer 6 — spec-decode fix
-- [ ] **T17 [AGENT]** — аудит апстрима (сначала проверить!)
+- [x] **T17 [AGENT]** — аудит апстрима (сначала проверить!)
       git log в DST не работает (история squashed в 29c71bd — errata E12): аудит = grep-маркеры
       (skip `has_embd()`, `pos_max<N` warning, M-RoPE) в common/speculative.cpp + построчная сверка с $SRC/common/speculative.cpp;
       покрыт ли mtmd-фикс (#27408; 03f5725 — upstream-хэш, в репо отсутствует) для dflash2;
       учесть batch_ext (#32306/#32356) и сплит dflash/dflash2/dspark/lilicorr (#32016);
       план переноса по вариантам → JOURNAL; если всё покрыто — закрыть T18 как SKIPPED (D3), G07 остаётся.
       Предварительная сверка 2026-11-29: маркеры #27408 уже в v1.1.0 (speculative.cpp:648/659/1222) → пропуск вероятен
-- [ ] **T18 [AGENT]** — перенос 3 правок (ТОЛЬКО если T17 нашёл разрыв; иначе SKIPPED — D3)
+- [~] **T18 [AGENT]** — перенос 3 правок (ТОЛЬКО если T17 нашёл разрыв; иначе SKIPPED — D3)
+      **SKIPPED (D3, 2026-11-29)**: T17-аудит — разрыва нет: #27408 покрыт v1.1.0 (skip M-RoPE —
+      стоковый base process() 1222–1227, наследуют dspark/dflash2/lilicorr; zero-fill fill_holes
+      не нужен — cell-based memory: дыры легальны, llama-kv-cache.cpp:1310/2169; noise @ pos0
+      сохранён). Детали: JOURNAL-sm70.md (запись T17). Г07 остаётся.
       skip embedding batches + zero-fill; noise block @ pos_max+1 в draft-кэше; warning→debug;
       прицелить в нужные варианты; задокументировать draft-dflash × -sm tensor assert (не фиксить)
       проверка: `grep -c "pos_max" common/speculative.cpp` выросло vs до правки (число в JOURNAL)
