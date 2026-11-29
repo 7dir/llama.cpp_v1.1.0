@@ -139,6 +139,7 @@
       GDN-модель, prompt_22k, greedy, ctx<30k). G06 → T17.
       (обновлено 11:33: HUMAN nvcc — без ошибок; А/B-скрипт готов: verify/gdn_chunk_ab.sh — HUMAN запускает позже;
        коррекция: build-sm70 в $SRC = нормальная сборка форка (свой LLAMACPP), конфликт имён не было — журнал G06 3/3).
+
 ## Layer 6 — spec-decode fix
 - [ ] **T17 [AGENT]** — аудит апстрима (сначала проверить!)
       git log в DST не работает (история squashed в 29c71bd — errata E12): аудит = grep-маркеры
