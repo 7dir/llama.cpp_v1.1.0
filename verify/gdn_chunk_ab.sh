@@ -3,8 +3,9 @@
 #   ON  = дефолт (LLAMA_SM70_GDN_CHUNK=1) — chunked-ядра порта
 #   OFF = LLAMA_SM70_GDN_CHUNK=0 — сток-рекуррентное ядро
 # Ожидаемо: diff пуст = токены идентичны (chunked-путь ON по умолчанию — identity).
-# Запуск:  bash verify/gdn_chunk_ab.sh [prompt_file] [n_predict] [ctx_size]
-# Дефолт:  baseline/prompts/prompt_22k.txt 128 32768 (ctx < 30k — determinism)
+# Запуск:  bash verify/gdn_chunk_ab.sh <prompt_file> [n_predict] [ctx_size]
+# Промпт — ОБЯЗАТЕЛЬНЫЙ аргумент (baseline/ удалён в T23, 2026-11-29; дефолт 128 32768,
+# ctx < 30k — determinism)
 # Результаты: verify/gdn_ab/ (gitignored). Подробности: JOURNAL-sm70.md 2026-11-29 (G06).
 # Важно: llama-completion (one-shot), НЕ llama-cli — REPL пишет в TTY, минуя redirect,
 #        → пустые .txt → ложный PASS (поймано 2026-11-29).
@@ -14,7 +15,7 @@ set -euo pipefail
 DST="/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git"
 
 M="${M:-/home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf}"
-PROMPT="${1:-$DST/baseline/prompts/prompt_22k.txt}"
+PROMPT="${1:?usage: bash verify/gdn_chunk_ab.sh <prompt_file> [n_predict] [ctx_size]}"
 N="${2:-128}"
 C="${3:-32768}"
 
