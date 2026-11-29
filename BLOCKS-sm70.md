@@ -49,5 +49,5 @@ Layer 6: spec-фиксы (F) — SKIPPED по аудиту                      
 Layer 7: TP2 / P2P / profiler (D)                                          → G08 ✅
 Layer 8: tooling/docs (G)                                                  → G09 ⏳ (финал)
 Layer 9: slot-ckpt (H) — пост-сверка                                       → T24 [x] → G10 ⏳
-Layer 10: docs-диаграммы (G)                                              → T26 [ ]
+Layer 10: docs-диаграммы (G)                                              → T26 [x]
 ```

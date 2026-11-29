@@ -6,7 +6,7 @@
 > задачи — [SPEC-sm70.md](SPEC-sm70.md) · цикл агента — [RALPH-LOOP.md](RALPH-LOOP.md) ·
 > процесс (датированные записи, ложный PASS G06, итерации B01) — [JOURNAL-sm70.md](JOURNAL-sm70.md) (архив).
 >
-> **Статус (2026-11-29)**: код T01–T24 закрыт (T18 SKIPPED по аудиту); открыта T26 (диаграммы, docs);
+> **Статус (2026-11-29)**: код T01–T24, T26 закрыт (T18 SKIPPED по аудиту); открытых [AGENT]-задач нет;
 > ручные гейты G03–G07, G09, G10 — за HUMAN (D11: тесты позже). Все пути env-gated:
 > `LLAMA_SM70_D256=0` → бит-в-бит сток (A/B в G02).
 
@@ -46,7 +46,8 @@
 | `ea1c91c` | T23 — удаление baseline/ | − `baseline/` (7 файлов: README, prompts/{make_prompts.sh, prompt_{554,22k,174k}.txt}, 1gpu/, tp2/); `verify/gdn_chunk_ab.sh` (промпт → обязательный аргумент) |
 | `df2a850` | сверка с внешним 4-блочным планом | + `CHANGELOG-sm70.md`; SPEC: Layer 9 (T24/G10/T25); решения D9–D11 |
 | (этот) | D12 — реорганизация доков | + `ARCHITECTURE-sm70.md`, `BLOCKS-sm70.md`, `RALPH-LOOP.md`; `docs_sm70-attn/TODO-SM70.md` → `SPEC-sm70.md` (сводка статусов); − `docs_sm70-attn/PROMPT-sm70.md` (в RALPH-LOOP); ссылки обновлены |
-| (этот) | T24 — slot-ckpt sidecar (CRC-32) | `tools/server/server-context.cpp` (+328: slot_ckpt_* + 2 хука; форк `e6ad13802`, адаптация: checkpoints = list<shared_ptr>), `common/common.h` (+1: n_slot_save_checkpoints), `common/arg.cpp` (+10: `--slot-save-checkpoints`) |
+| `6076824` | T24 — slot-ckpt sidecar (CRC-32) | `tools/server/server-context.cpp` (+328: slot_ckpt_* + 2 хука; форк `e6ad13802`, адаптация: checkpoints = list<shared_ptr>), `common/common.h` (+1: n_slot_save_checkpoints), `common/arg.cpp` (+10: `--slot-save-checkpoints`) |
+| (этот) | T26 — диаграммы связей | + `docs/sm70-diagram-stock-vs-port.md` (2 mermaid: сток vs порт), `docs/sm70-diagram-blocks-tasks-files.md` (1 mermaid: блоки↔задачи↔файлы↔гейты) |
 
 **Вспомогательные коммиты G06 A/B** (скрипт `verify/gdn_chunk_ab.sh`): `0ca9dcc`, `b27876b`,
 `6f8c9ed`, `8e1b3ec`, `35d88af` (ловля ложного PASS: REPL→TTY → `llama-completion` + guard `[ -s ]`).
@@ -110,7 +111,7 @@
 | G07 vision | `[ ]` отложен (D11) | image request под draft-mtp → 200 + описание (`verify/mtmd_vision_check.py`); acceptance не упал |
 | G08 TP2 | `[x]` PASS | tensor: prefill 1239 t/s @22k, tg 58–80, acceptance 0.524; NCCL-краш не повторился (P2P) |
 | G09 финал | `[ ]` отложен (D11) | run.sh 23/23 + maskmd 8/8; determinism 554/22k/174k = 2 прогона порта (1GPU+TP2); TP2 perf; production-env в INI |
-| G10 slot-ckpt | `[ ]` новый (D9) | после T24: сборка + save/restore `.ckpt`: CRC-ошибка при порче; restore без sidecar = сток |
+| G10 slot-ckpt | `[ ]` новый (D9) | код готов (T24, `6076824`): сборка + save/restore `.ckpt`: CRC-ошибка при порче; restore без sidecar = сток |
 
 **Блокеры**: B01 — **DONE** (NCCL 2.32.6+cuda13.5 без sm_70 → нативный P2P, G08 PASS). Детали — BLOCKED.md.
 

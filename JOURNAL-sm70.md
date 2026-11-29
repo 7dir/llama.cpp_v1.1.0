@@ -851,3 +851,12 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   + член n_slot_save_checkpoints — common/common.h + common/arg.cpp (дословно форк). Includes: +cstdint/<iterator>/<limits>.
 - Проверка PASS: `grep -c "slot_ckpt\|SLOT_CKPT"` = 37 (≥25); `grep -n "LLCKPTV1"` найдено; git diff = +339 строк, 3 файла.
 - Тронуто: tools/server/server-context.cpp (+328), common/common.h (+1), common/arg.cpp (+10), SPEC (T24 [x], T26 новая), этот журнал.
+
+## 2026-11-29 | T26 [AGENT] | диаграммы связей (запрос HUMAN) — PASS (2 mermaid-файла в docs/)
+- + `docs/sm70-diagram-stock-vs-port.md`: (a) стоковый v1.1.0 (все LLAMA_SM70_* off — мёртвый код,
+  entry-гейт sm70_env_disabled(); NCCL-TP2 с пометкой B01) и (b) порт: те же точки + env-gated sm70-ветки
+  по блокам A–H (зелёным), включая T24-sidecar в slot save/restore и auto-MULTI_SEQ в server.cpp.
+- + `docs/sm70-diagram-blocks-tasks-files.md`: блоки A–H ↔ задачи T01–T25/T26 ↔ файлы ↔ гейты G00–G10
+  (зелёное = код закрыт, оранжевое = ждёт HUMAN); T25 [HUMAN] связан с G09 (вопрос по цифрам).
+- Проверка PASS: оба файла существуют; grep 'mermaid': 2 и 1. Открывшихся задач: T01–T24, T26 закрыты.
+- Тронуто: docs/ (+2), SPEC (T26 [x]), CHANGELOG (T24-хэш 6076824 + T26), RALPH-LOOP (состояние: задач нет), BLOCKS (Layer 10 [x]), этот журнал.

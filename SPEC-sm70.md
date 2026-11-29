@@ -27,12 +27,12 @@
 | T09 | [x] | `37fe434` | A | G03 ⏳ | T21 | [x] | `62d6ec4` | G | G09 ⏳ |
 | T10 | [x] | `b887c0d` | E | G04 ⏳ | T22 | [x] | `3d7abc9` | G | G09 ⏳ |
 | T11 | [x] | `a54ea9b` | E | G04 ⏳ | T23 | [x] | `ea1c91c` | — | G00 закрыт |
-| T12 | [x] | `16c915e` | E | G04 ⏳ | **T24** | [x] | (этот) | H | **G10** ⏳ |
+| T12 | [x] | `16c915e` | E | G04 ⏳ | **T24** | [x] | `6076824` | H | **G10** ⏳ |
 | | | | | | G00–G02 | ✅/закрыт | | | **G10 [HUMAN]** ⏳ |
 | | | | | | T25 | [HUMAN] ⏳ | | | **G09 [HUMAN]** ⏳ финал |
-| | | | | | T26 | [ ] | — | G | — (docs) |
+| | | | | | T26 | [x] | (этот) | G | — (docs) |
 
-**T24 (slot-ckpt) закрыт (код готов, G10 — HUMAN-сборка); единственная открытая [AGENT]-задача — T26 (диаграммы, docs).**
+**Открытых [AGENT]-задач нет (T01–T24, T26 закрыты; T18 SKIPPED по аудиту).**
 Гейты G03–G07, G09 — отложены HUMAN (D11: тесты позже, свой пайплайн); агент на них НЕ останавливается (RALPH-LOOP.md).
 
 > Сверка планов 2026-11-29 (P1): errata E1–E12 и решения D1–D11 — в [CHANGELOG-sm70.md](CHANGELOG-sm70.md) §2/§5;
@@ -283,7 +283,9 @@
       (3) env-гейта НЕТ (в форке нет); CRC-таблица — thread-safe static, ноль стоимости без save.
       проверка: `grep -c "slot_ckpt\|SLOT_CKPT" tools/server/server-context.cpp` ≥ 25;
       `grep -n "LLCKPTV1" tools/server/server-context.cpp` найдено. Компиляция — на HUMAN-сборке (G10).
-- [ ] **T26 [AGENT]** — диаграммы связей (запрос HUMAN 2026-11-29): 2 mermaid-файла в docs/
+- [x] **T26 [AGENT]** — диаграммы связей (запрос HUMAN 2026-11-29): 2 mermaid-файла в docs/
+      ВЫПОЛНЕНО 2026-11-29: + `docs/sm70-diagram-stock-vs-port.md` (2 mermaid: сток vs порт),
+      + `docs/sm70-diagram-blocks-tasks-files.md` (1 mermaid: блоки↔задачи↔файлы↔гейты). Проверка PASS.
       (1) `docs/sm70-diagram-stock-vs-port.md` — 2 диаграммы: (a) стоковый v1.1.0 (все LLAMA_SM70_* off —
           бит-в-бит сток) и (b) порт с env-gated sm70-ветками: server → speculative → llama-context →
           kv-cache → ggml-cuda (fattn/convert/mul_mat/GDN/allreduce) + slot save/restore (SCKP + sidecar);
