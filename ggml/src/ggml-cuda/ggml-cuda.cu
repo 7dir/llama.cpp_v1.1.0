@@ -68,6 +68,7 @@
 #include "ggml-cuda/q4k-skinny.cuh"  // port of llama.cpp-v100 v100-1.1.1 (MIT)
 #include "ggml-cuda/iq-skinny.cuh"  // IQ codec family (T2), same lineage
 #include "ggml-cuda/q8-skinny.cuh"
+#include "ggml-cuda/step-prof.h"    // LLAMA_SM70_STEP_PROF decode-round budget probe [sm70-port 76d71f7cc]
 #include "ggml-cuda/dsv4-hc.cuh"
 #include "ggml-cuda/set.cuh"
 #include "ggml-cuda/set-rows.cuh"
@@ -6096,9 +6097,34 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
 
     ggml_cuda_set_device(cuda_ctx->device);
 
+    // [step-prof/cuda] decode-round budget probe: GPU busy ring + host pre/rest split [sm70-port 76d71f7cc, da38b1363]
+    const bool sm70_prof_on = ggml_sm70_step_prof::get().on;
+    if (sm70_prof_on) {
+        ggml_sm70_step_prof_cuda::get().enter(cuda_ctx->device, cuda_ctx->stream(), cgraph->n_nodes);
+    }
+    const auto sm70_t_pre0 = std::chrono::steady_clock::now();
+
     ggml_cuda_q8_skinny_prepass(*cuda_ctx, cgraph);
     ggml_cuda_q4k_skinny_prepass(*cuda_ctx, cgraph);
     ggml_cuda_iq_skinny_prepass(*cuda_ctx, cgraph);
+
+    if (sm70_prof_on) {
+        ggml_sm70_step_prof & sp = ggml_sm70_step_prof::get();
+        sp.cuda_pre_ms += std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - sm70_t_pre0).count();
+    }
+    const auto sm70_t_rest0 = std::chrono::steady_clock::now();
+    struct sm70_rest_timer {
+        ggml_sm70_step_prof & sp;
+        std::chrono::steady_clock::time_point t0;
+        bool on;
+        ~sm70_rest_timer() {
+            if (on) {
+                sp.cuda_rest_ms += std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - t0).count();
+            }
+        }
+    } sm70_rest_g{ggml_sm70_step_prof::get(), sm70_t_rest0, sm70_prof_on};
 
     bool use_cuda_graph             = false;
     bool cuda_graph_update_required = false;
@@ -6156,6 +6182,10 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
     }
 
     ggml_cuda_graph_evaluate_and_capture(cuda_ctx, cgraph, use_cuda_graph, cuda_graph_update_required, graph_key);
+
+    if (sm70_prof_on) {
+        ggml_sm70_step_prof_cuda::get().exit(cuda_ctx->device, cuda_ctx->stream());
+    }
 
     return GGML_STATUS_SUCCESS;
 }

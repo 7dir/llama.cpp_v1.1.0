@@ -636,3 +636,31 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   (пропущено, не [x]: [x] оставлено за выполненными). G07 остаётся: runtime-подтверждение
   (image request под draft-mtp → 200 + описание; acceptance не упал). Исходники не тронуты.
 - Тронуто: TODO-SM70.md (T17 [x], T18 [~]), этот журнал.
+
+## 2026-11-29 | T19 [AGENT] | step profiler: host + CUDA half + хуки в meta/cuda (diff-режим)
+- Дельта форка извлечена из коммитов 76d71f7cc (step profiler P0) + da38b1363 (per-subgraph split) через
+  git show / blob -w diff: da38b1363 пересохранял ggml-backend-meta.cpp с CRLF — перенесены только
+  содержательные ханки (CRLF→LF), хэши форка — в комментариях [sm70-port 76d71f7cc/da38b1363].
+- Файлы: НОВЫЕ ggml/src/ggml-step-prof.h (host, CUDA-free, 112 строк), ggml/src/ggml-cuda/step-prof.h
+  (event-ring, capture-safe, 135 строк) — дословно из $SRC; ggml-backend-meta.cpp +25 (include, <chrono>,
+  sm70_meta_prof_guard, timing dispatch vs allreduce по subgraph'ам); ggml-cuda.cu +35/−4 (include, enter/exit
+  ring вокруг graph_compute, split prepass vs checks/launch). CMake не тронут (заголовки; meta.cpp в ggml-base).
+- Остальной diff SRC↔DST по meta (кейсы POOL_1D/ADD1/SILU_BACK, idr/ADD_ID-цепочки) = дрейф базы форка,
+  НЕ перенесено (в v1.1.0 свои версии этих кейсов). env LLAMA_SM70_STEP_PROF=1, по дефолту off;
+  getenv кэшируется первым вызовом (без env — только неконтролируемые steady_clock::now() — поведение форка, дословно).
+- Проверка PASS: grep -rn "LLAMA_SM70_STEP_PROF" ggml/src/ | wc -l = 5 (≥2). Компиляция — на HUMAN-сборке (G08).
+- Половина в src/llama-context.cpp (ctx-проба decode) — по плану T20; TP_TIMING-проба (0381c1e18) —
+  отдельный env, вне T19.
+- Тронуто: ggml/src/ggml-step-prof.h, ggml/src/ggml-cuda/step-prof.h (новые), ggml-backend-meta.cpp,
+  ggml-cuda.cu, TODO-SM70.md (T19 [x]), этот журнал.
+
+## 2026-11-29 | B01 (HUMAN-трек) | RUN_tensor_LAST_log.txt прочитан — 5-е воспроизведение, root cause подтверждён
+- 14:11 (router-режим, preset с MTP draft ON, ctx 32k, tensor-split 1,1, q4_0 KV, FA on): краш в первом
+  allreduce через ~1 c после NCCL 2.32.6+cuda13.5 «Init COMPLETE» (14:11:20→21): L195
+  `NCCL WARN Cuda failure 'named symbol not found'` (ncclLaunchKernel, enqueue.cc:1970, device 1) →
+  `unhandled cuda error` (ggml-cuda.cu:1446) → instance exited with status 1. Корень = системный NCCL
+  без sm_70 (B01) — подтверждён, новых данных нет; по плану HUMAN тензорный режим будет позже реализован
+  полностью в наших задачах (нативный путь T19/T20 — P2P allreduce без NCCL).
+- Новое в логе (справочно): FA авто-выключился на этом прогоне («layer 3 is assigned to device Meta() but
+  Flash Attention over K/V rows is assigned to device CPU ... set to disabled»); NCCL WARN GDRCopy отсутствует
+  (RMA/Socket — безвредно). T19 не требует tensor-рантайма (проверка = grep), выполнена.

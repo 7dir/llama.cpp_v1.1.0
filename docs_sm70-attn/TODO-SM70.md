@@ -166,7 +166,7 @@
       acceptance на тексте не упал
 
 ## Layer 7 — TP2 / P2P / profiler
-- [ ] **T19 [AGENT]** — meta backend + profiler (diff-режим, не замена файлов)
+- [x] **T19 [AGENT]** — meta backend + profiler (diff-режим, не замена файлов)
       ggml-backend-meta.cpp / -impl.h / -reg.cpp + новый ggml-step-prof.h;
       env-gated хуки LLAMA_SM70_STEP_PROF, ноль стоимости без env
       проверка: `grep -rn "LLAMA_SM70_STEP_PROF" ggml/src/ | wc -l` ≥ 2
