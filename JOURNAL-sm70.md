@@ -737,3 +737,26 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   run_maskmd.ps1, bench/shot_chart.bat) — на Linux не актуальны, HUMAN проводит проверки руками без скриптов.
 - G03–G07 — статусы как есть, HUMAN будет гонять тесты позже. T21/T22 не начаты ([ ]), ждём «старт».
 - Тронуто: TODO-SM70.md (G01/G02 [x], прим. T21/T22), этот журнал.
+
+## 2026-11-29 | T21/T22 — скоуп урезан (решение HUMAN) + T23 — удаление baseline/
+- ПОМЕТКА (HUMAN): kvu_gate.py и mtmd_vision_check.py в T21 = «ПОЛЕЗЕН» — переносим как справочные
+  инструменты для ручных прогонов G04/G07 (не обязательные критерии). CRLF в mtmd_vision_check.py
+  нормализовать при копировании (остальные verify-файлы — LF).
+- Скоуп T21 (HUMAN): «НУЖЕН» = sm70_verify.cu (23/23) + sm70_verify_maskmd.cu (maskmd 8/8) + run.sh
+  (standalone nvcc, без сервера/модели; md5-guard СЕЙЧАС проходит в DST: 38ffd5fd527f4910d7911194d5462674
+  = ядро fattn-sm70-d256-kernel.cu, byte-identical) + docs обязательно (все 6 sm70-*.md + README-sm70.md)
+  + «ПОЛЕЗЕН» (kvu_gate.py, mtmd_vision_check.py).
+- MAX-обрезка (HUMAN: «максимально убираем тесты»; свой пайплайн проверки будет реализован позже,
+  отдельно; старые тесты/бенчи НЕ используем, к ним можно обращаться как референс): bench/ целиком
+  (prompt_46k/176k — у DST свои baseline/prompts; csv/html/plot/bat), debug/A/B-скрипты (dump_*,
+  logit_*, perf_*, q4_*, run_dec, run_p2_gates, dequant_isolate, mtmd_repro*, merge_smoke, text_sanity,
+  start_server), micro-тесты (5 .cu), парсеры (parse_attn, ablate, make_flamegraph2, sm70_layer_diff,
+  sm70_repro, sm70_variant_scan), .ps1/.bat, sm70gui.
+- NОВЫЕ T23 [AGENT]: удалить $DST/baseline/ ЦЕЛИКОМ (prompts/, README.txt, 1gpu/, tp2/) — HUMAN решает:
+  проверку реализует отдельным пайплайном позже, чтобы вопрос baseline/prompts больше не поднимался.
+  Примечания уже внесены (чекбоксы не тронуты): G00 → «ЗАМЕНЁН (T23), [x] НЕ ставится, прогоны НЕ делать»;
+  G09 → «rollback через baseline ОТМЕНЁН; determinism = два прогона порт-сборки (self-consistency)».
+- T22 сужен: пути kvu_gate.py (llama-server.exe → build/bin/llama-server) + сверка md5-guard run.sh
+  (ре-pin только если ядро правилось) + bash -n.
+- T21/T22/T23 не начаты ([ ]) — по протоколу ждём «старт».
+- Тронуто: TODO-SM70.md (T21/T22 переписаны, T23 новая, прим. G00/G09), этот журнал.

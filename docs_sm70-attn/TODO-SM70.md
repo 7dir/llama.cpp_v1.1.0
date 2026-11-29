@@ -19,6 +19,8 @@
       1 GPU (preset `llama-models_layer_x2.ini`) и TP2 `-sm tensor -fit off` (preset `llama-models_tensor_x2.ini`) → в `baseline/`
       `nvidia-smi topo -m` → NV6 уже подтверждён 2026-11-29 (TCC не нужен, это Linux)
       ожидать: baseline-файлы сохранены; build-sm70 НЕ удалять до конца порта
+      примечание (2026-11-29, HUMAN): ЗАМЕНЁН — baseline/ удаляется в T23; HUMAN реализует проверку
+      отдельным пайплайном позже; [x] НЕ ставится, прогоны НЕ делать
 
 ## Layer 0 — файлы и сборка
 - [x] **T01 [AGENT]** — скопировать attention-ядра (4 файла; `fattn-sm70-d256.cuh` в форке нет — errata E1)
@@ -193,17 +195,39 @@
       end-to-end с draft-mtp; референс форка 1558–1612 t/s (перемерить на Linux)
 
 ## Layer 8 — инструменты и финал
-- [ ] **T21 [AGENT]** — перенос tooling/docs
-      cp verify/, bench/, docs/sm70-*.md, README-sm70.md (обновить fork-base на v1.1.0;
-      в таблице лицензий README добавить LICENSE-tilelang из gdn-chunk-sm70/ — errata E8);
-      список .ps1/.bat needing bash-адаптации → JOURNAL
-      примечание (2026-11-29, HUMAN): tools/sm70gui НЕ портируем (не нужен); .ps1/.bat → bash-обёртки
-      (run.ps1, run_maskmd.ps1, bench/shot_chart.bat) — на будущее, на Linux не актуальны, HUMAN проверяет руками
-- [ ] **T22 [AGENT]** — адаптация verify под Linux/новый build
-      re-pin md5 в run.sh (если заголовки правились); пути в kvu_gate.py
-      (bash-обёртки для .ps1 — на будущее: на Linux не актуальны, HUMAN проверяет руками — 2026-11-29)
-      проверка: `bash -n verify/run.sh` ок
+- [ ] **T21 [AGENT]** — перенос tooling/docs (скоуп урезан HUMAN 2026-11-29: только «НУЖЕН» + docs + «ПОЛЕЗЕН»)
+      verify/ (НУЖЕН — критерии G09, standalone nvcc без сервера): sm70_verify.cu (23/23),
+      sm70_verify_maskmd.cu (maskmd 8/8), run.sh (md5-guard уже проходит в DST: 38ffd5fd527f4910d7911194d5462674);
+      verify/ (ПОЛЕЗЕН — пометка в журнале, справочно для ручных прогонов G04/G07): kvu_gate.py,
+      mtmd_vision_check.py (CRLF → LF при копировании);
+      docs/ (обязательно, все 6): sm70-attn-d256-prefill-limit.md, sm70-decode-tc-port-plan.md,
+      sm70-determinism-findings.md, sm70-gdn-prologue-fusion.md, sm70-kvu-mask-driven.md,
+      sm70-perf-inventory.md; README-sm70.md (fork-base → v1.1.0; LICENSE-tilelang в таблицу лицензий
+      из gdn-chunk-sm70/ — errata E8; quickstart/пути под $DST/build; упоминания sm70gui и
+      неперенесённых скриптов убрать/поправить);
+      НЕ переносится (HUMAN: свой пайплайн проверки позже, отдельно; старые тесты/бенчи НЕ используем,
+      к ним можно обращаться как референс): bench/ целиком (prompt_46k/176k, csv, html, plot, bat),
+      debug/A/B-скрипты (dump_*, logit_*, perf_*, q4_*, run_dec.sh, run_p2_gates.sh, dequant_isolate.sh,
+      mtmd_repro{.sh,.py}, merge_smoke.sh, text_sanity.py, start_server.sh), micro-тесты
+      (sm70_attn_micro.cu, sm70_gemm_micro.cu, sm70_mma_peak.cu, sm70_dec_verify.cu,
+      sm70_gdn_prologue_microtest.cu), парсеры/утилиты (parse_attn.py, ablate.py, make_flamegraph2.py,
+      sm70_layer_diff.py, sm70_repro.py, sm70_variant_scan.py), .ps1/.bat (run.ps1, run_maskmd.ps1,
+      bench/shot_chart.bat), tools/sm70gui
+      проверка: `ls verify/sm70_verify.cu verify/sm70_verify_maskmd.cu verify/run.sh verify/kvu_gate.py verify/mtmd_vision_check.py`
+      + `ls docs/sm70-*.md | wc -l` → 6 + `test -f README-sm70.md` + `bash -n verify/run.sh`
+- [ ] **T22 [AGENT]** — адаптация verify под Linux/новый build (скоуп урезан HUMAN 2026-11-29)
+      пути в kvu_gate.py: llama-server.exe → $DST/build/bin/llama-server (WSL2-пути убрать);
+      md5-guard run.sh — сверить с ядром DST (сейчас совпадает: 38ffd5fd…; re-pin, только если ядро правилось);
+      bash-обёртки для .ps1 — НЕ делаем (HUMAN: на будущее, проверяет руками)
+      проверка: `bash -n verify/run.sh` ок; `grep -n "\.exe" verify/kvu_gate.py` пусто
+- [ ] **T23 [AGENT]** — удаление baseline/ (решение HUMAN 2026-11-29; примечания G00/G09 уже внесены)
+      HUMAN реализует проверку отдельно, своим пайплайном позже; чтобы вопрос baseline/prompts
+      больше не поднимался: удалить $DST/baseline/ целиком (prompts/, README.txt, 1gpu/, tp2/);
+      журнал: итоговая позиция по G00/baseline
+      проверка: `test ! -d baseline`
 - [ ] **G09 [HUMAN]** — 🏁 ФИНАЛЬНАЯ приёмка
       run.sh 23/23; maskmd 8/8; determinism 554/22k/174k (1 GPU + TP2);
       rollback: все env off → бит-в-бит сток-сборка (build-sm70 @G00); TP2 perf;
+      примечание (2026-11-29, HUMAN): rollback через baseline ОТМЕНЁН (baseline/ удаляется в T23);
+      determinism — два прогона порт-сборки (self-consistency), baseline-сравнение не требуется;
       прописать production-env в INI-пресеты router-режима llama-server (MULTI_SEQ не задавать вручную)
