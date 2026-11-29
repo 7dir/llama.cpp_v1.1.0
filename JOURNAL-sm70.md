@@ -372,3 +372,35 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   после dst= и позиционно независим; якорь fusion (после lambda get_bias_tensor) в v1.1.0 сохранён.
 - Проверка: `grep -rn "LLAMA_SM70_SKINNY" ggml/src/ggml-cuda/*.cu | wc -l` → 3 ≥ 3 ✓; diff всех 11
   блоков SRC↔DST чистый. Тронуто: только ggml/src/ggml-cuda/ggml-cuda.cu; сборку не запускал (G05 — HUMAN).
+
+## 2026-11-29 | G05 (1/2, HUMAN) | СБОРКА PASS + standalone-паритет ALL BIT-EXACT; runtime ОТЛОЖЕН
+- HUMAN-сборка (clear_BUILD.sh): PASS, свежий build/bin/llama-server получен; сервер НЕ запускался
+  (runtime-часть отложена — сервер занят).
+- G05 standalone-паритет (HUMAN): verify/sm70_dequant_parity.cu скопирован из $SRC в $DST/verify/,
+  `nvcc -O2 -std=c++17 -arch=sm_70 -I .. -I ../ggml/include -I ../ggml/src -I ../ggml/src/ggml-cuda` →
+  device 0: Tesla V100-SXM2-16GB (cc 7.0): iq4_xs nb=1/3/8/33/1024 (half+float) + iq3_s/iq3_xxs
+  nb=1/8/1024 (half) → **16/16 ALL BIT-EXACT**, exit 0. Подтверждено: фикс `& 0xF` (ac3c27910) и
+  ядра dequant-sm70.cuh бит-идентичны стоку в v1.1.0 (T13).
+- ОТЛОЖЕНО (сервер занят, вернуться позже — помечено в примечаниях G05, TODO-SM70.md):
+  1) сервер с LLAMA_SM70_IQ_PARITY=1 → nbad=0 (пословное сравнение dequant через side-buffer и
+     через сток-ядро на хосте — ловит именно класс бага «таблицы в нулях», который standalone
+     паритет не покрывает);
+  2) sentinel retrieval на длинном промпте (функциональная проверка: модель отвечает по
+     спрятанному в длинном промпте/вложению «сентинелю» — сверка чтения IQ-весов на длинном ctx;
+     в форке: прогон на 137/408/1201-токенных промптах, README-sm70.md §incident 6cb842973).
+- G05 остаётся [ ] (2 из 4 критериев: сборка + standalone-паритет; runtime — позже).
+- СТАТУС СЕССИИ (финал, закругление — больших задач дальше в этой сессии не планировать):
+  * Выполнено: T13 ✓ (b1c5101), T14 ✓ (a1521da) — Layer 4 (dequant-dispatch + skinny-хуки),
+    оба дословно из форка, проверки 2≥2 и 3≥3 PASS; дерево чистое, ветка sm70-port.
+  * Пройдено в G05: СБОРКА ✓, standalone-паритет ✓ (выше).
+  * Отложено до G05-runtime (при свободном сервере): IQ_PARITY=1 → nbad=0; sentinel retrieval.
+  * Чекбоксы [HUMAN] G01–G04 НЕ отмечены (агент не трогает): по факту сборок PASS —
+    G01 (build_log3, 0 ошибок), G02 (build 40 @ bda972e + ACCEPT в логе), G04 (сборка @ 16c915e;
+    runtime: -kvu -np 4 layer-трек + -kvu × draft-mtp — можно; TP2-часть заблокирована B01);
+    G03 (spec A/B DECODE=1 vs =0) — в журнале прогона НЕТ, статус неясен → решить отдельно
+    (догнать до T15 или отложить как rollback-часть G02). Пометить — HUMAN, когда вернёмся.
+  * B01 [OPEN] (NCCL-краш TP2, не вина порта) — next steps в BLOCKED.md без изменений.
+  * G00 (baseline) — отложен решением человека, стоп-условием не является.
+  * Дальше (следующая сессия): G05-runtime → [x] G05 → T15 (diff-разведка GDN).
+- Тронуто: verify/sm70_dequant_parity.cu (копия из $SRC для гейта; полный verify/ — T21),
+  .gitignore (бинарник verify/sm70_dequant_parity), примечания G05 (TODO-SM70.md), этот журнал.

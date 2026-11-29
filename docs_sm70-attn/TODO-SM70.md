@@ -113,6 +113,12 @@
 - [ ] **G05 [HUMAN]** — 🔨 СБОРКА + parity
       `nvcc -arch=sm_70 verify/sm70_dequant_parity.cu` → PASS; сервер с IQ_PARITY=1 → nbad=0;
       sentinel retrieval на длинном промпте работает
+      примечания (2026-11-29): СБОРКА PASS (clear_BUILD, HUMAN); standalone-паритет
+      verify/sm70_dequant_parity.cu (скопирован из $SRC в $DST/verify/) — 16/16 ALL BIT-EXACT
+      на V100 sm_70. Runtime-часть ОТЛОЖЕНА (сервер занят): сервер с IQ_PARITY=1 → nbad=0
+      (нумерное сравнение dequant side-buffer vs сток-ядро) и sentinel retrieval на длинном
+      промпте (функционал: ответ по спрятанному в длинном промпте «сентинелю», сверка
+      чтения IQ-весов на длинном ctx). G05 остаётся [ ] до runtime-прогона; журнал 2026-11-29.
 
 ## Layer 5 — GDN (самый конфликтный)
 - [ ] **T15 [AGENT]** — diff-разведка GDN
