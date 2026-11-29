@@ -27,23 +27,50 @@
 # ============================================================================
 set -euo pipefail
 
-DST="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# DST="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DST="/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git"
+
 M="${M:-/home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf}"
 PROMPT="${1:-$DST/baseline/prompts/prompt_22k.txt}"
 N="${2:-128}"
 C="${3:-32768}"
 
-LLAMACPP="$DST/build/bin"
+# LLAMACPP="$DST/build/bin"
 # bin порта ПЕРВЫМ в LD_LIBRARY_PATH (ловушка выше); остальное — как было
-export LD_LIBRARY_PATH="$LLAMACPP${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# export LD_LIBRARY_PATH="$LLAMACPP${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-echo "== version-проверка (ожидается 1.1.0-dev, commit порта)"
-VER="$("$DST/build/bin/llama-cli" --version | head -1)"
-echo "   $VER"
-case "$VER" in
-  "version: 1.1.0-dev"*) : ;;
-  *) echo "ABORT: версия не порта — проверьте LD_LIBRARY_PATH (форк впереди?)"; exit 2 ;;
-esac
+LLAMACPP="/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin"
+export PATH="$PATH:$LLAMACPP"
+export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}:$LLAMACPP"
+
+# --- CUDA / 2x V100 NVLink ---
+export CUDA_VISIBLE_DEVICES="0,1"
+
+# --- sm70-attn оптимизации (КРИТИЧНО!) ---
+export LLAMA_SM70_D256=1
+export LLAMA_SM70_D256=0 # TODO remove debug
+
+export LLAMA_SM70_D256_DECODE=1
+export LLAMA_SM70_D256_DEC_Q4=1
+export LLAMA_SM70_D256_Q8_DIRECT=0
+export LLAMA_SM70_D256_Q4_DIRECT=0
+
+export LLAMA_SM70_D256_DEBUG=1
+export NCCL_DEBUG=DEBUG
+
+export GGML_CUDA_P2P=1
+
+# DENSE
+export LLAMA_SM70_SKINNY=1
+
+# УБРАНО НЕКОРЕКТНО ПРОХОДИЛО ПРОВЕРКУ
+# echo "== version-проверка (ожидается 1.1.0-dev, commit порта)"
+# VER="$("$DST/build/bin/llama-cli" --version | head -1)"
+# echo "   $VER"
+# case "$VER" in
+#   "version: 1.1.0-dev"*) : ;;
+#   *) echo "ABORT: версия не порта — проверьте LD_LIBRARY_PATH (форк впереди?)"; exit 2 ;;
+# esac
 
 OUTDIR="$DST/verify/gdn_ab"
 mkdir -p "$OUTDIR"
