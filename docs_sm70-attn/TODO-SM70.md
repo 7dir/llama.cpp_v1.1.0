@@ -101,7 +101,7 @@
       $DST/build/bin/llama-server) — НЕ срочная, делать позже, отдельной задачей [AGENT]
 
 ## Layer 4 — skinny + dequant
-- [ ] **T13 [AGENT]** — dequant-dispatch
+- [x] **T13 [AGENT]** — dequant-dispatch
       подключить dequant-sm70.cuh к iq3_s/iq3_xxs/iq4_xs за LLAMA_SM70_DEQUANT_FAST (default 1);
       убедиться: фикс `& 0xF` (ac3c27910) и poisoned-output launch на месте
       проверка: `grep -n "0xF" ggml/src/ggml-cuda/dequant-sm70.cuh` найдено; `grep -rn "LLAMA_SM70_DEQUANT_FAST" ggml/src/ggml-cuda/ | wc -l` ≥ 2

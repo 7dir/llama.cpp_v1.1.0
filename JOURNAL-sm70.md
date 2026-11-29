@@ -342,3 +342,15 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   * Следующий [HUMAN] гейт: G04 (СБОРКА ✓; runtime: `-kvu -np 4` ids ON==OFF на layer-треке — можно; TP2 — заблокировано B01;
     -kvu × draft-mtp draft/accept > 0). [AGENT]-задач до G04 не осталось — порт-цикл стоит на G04.
 - Тронуто в этом коммите: TODO-SM70.md (примечания G04), BLOCKED.md (воспроизведение №2), журнал.
+
+## 2026-11-29 | T13 | dequant-dispatch: iq3_s/iq3_xxs/iq4_xs за LLAMA_SM70_DEQUANT_FAST (Layer 4)
+- Перенесено дословно из форка ($SRC convert.cu:342–403): `#include "dequant-sm70.cuh"` (line 3),
+  `sm70_dequant_fast()` (default ON, откл. "0") + `sm70_dequant_ctas()` ((nb+7)/8, CTA 256 тр.) и хуки
+  в dequantize_row_iq3_xxs/iq3_s/iq4_xs_cuda. Раскладка DST v1.1.0 = базе форка b11841: row-функции
+  тоже в convert.cu, тела идентичны — region-diff чистый, см70-блок (awk-вырезка) SRC↔DST идентичен.
+- dequant-sm70.cuh (T02) md5-идентичен $SRC: фикс `& 0xF` (ac3c27910) на месте (строки 146/149 —
+  верхний ниббл iq4_xs маскируется, иначе OOB-чтение LUT kvalues_iq4nl).
+- «poisoned-output launch» = verify/sm70_dequant_parity.cu (буферы вывода pre-poisoned, все launch/copy
+  проверяются) — есть в $SRC/verify/, переносится в T21, гоняется в G05 (IQ_PARITY).
+- Проверка: `grep -rn "LLAMA_SM70_DEQUANT_FAST" ggml/src/ggml-cuda/ | wc -l` → 2 ≥ 2 ✓. Тронуто: только
+  ggml/src/ggml-cuda/convert.cu (+28 строк); сборку не запускал (G05 — HUMAN).
