@@ -35,3 +35,36 @@
      при необходимости — upstream-отчёт.
 - **Связь с портом**: G02 sm70-часть закрыта на layer-треке (журнал 2026-11-29); B01 не блокирует T09+
   (Layer 2–3 — код, 1-GPU runtime).
+
+### Обновление 2026-11-29 (4-е воспроизведение; ROOT CAUSE найден — системный NCCL без sm_70)
+- **Воспроизведение** (HUMAN, @6ac0c58, build/bin): RUN_TENSOR_2_SERVER_8080_tensor_DEV.sh +
+  llama-models_tensor_x2_DEV.ini (MTP off, cache-type-k/v off → f16, ctx 32768, tensor 1,1,
+  flash-attn on, D256=1): 12:43 и 12:49 (run_tensor_log{,2}.txt) — краш в
+  ggml_backend_cuda_comm_allreduce_nccl (ggml-cuda.cu:1446). layer-режим (RUN_TENSOR_2_
+  SERVER_8080_layer_DEV.sh, llama-models_layer_x2.ini) — **УСПЕШНО** (порт-рантайм в порядке).
+- **ROOT CAUSE (доказано)**: системный NCCL = `libnccl2 2.32.6-1+cuda13.5` (единственный на
+  системе: apt-кандидат только он; /usr/local/cuda/lib64 — без nccl; в uv-cache — только
+  метаданные nvidia-nccl-cu12 2.27.5/2.29.7, тело wheel не кэшировано).
+  `cuobjdump --list-elf /usr/lib/x86_64-linux-gnu/libnccl.so.2.32.6` → встроенные ядра ТОЛЬКО
+  sm_75(58) sm_80(58) sm_90(58) sm_100(78) sm_107(58) sm_110(58) sm_120(58) — **sm_70 НЕТ**
+  (Volta удалён в CUDA 13; "sm_70"×2 в strings = метаданные, как у sm_35/50/60). Лог:
+  `NCCL version 2.32.6+cuda13.5` → ring-сетап OK → первое запуск ядра:
+  `NCCL WARN Cuda failure 'named symbol not found'` (ncclLaunchKernel, enqueue.cc:1970, device 1)
+  → `unhandled cuda error` → abort. Т.е. ядра NCCL для V100 (sm_70) в библиотеке не существует.
+- **Выводы**: (1) НЕ баг стока llama.cpp и НЕ вина порта — причина в СРЕДЕ (NCCL-библиотека
+  системы), а не в коде (краш в стоковом NCCL-пути, sm70-код в этом пути мёртв);
+  (2) **дополнительные ключи запуска НЕ нужны** — никакими флагами заставить NCCL запустить
+  несуществующее ядро нельзя; next-steps 1/2/4 выполнены (NCCL_DEBUG=INFO, MTP off,
+  cache-кв. off) — краш тот же → не конфиг/MTP; (3) layer-режим работает (NCCL не используется) —
+  согласуется; (4) форк-TP2 работал на V100 БЕЗ NCCL (свой P2P allreduce) — нативный фикс = T19/T20.
+- **Next steps (HUMAN, по приоритету)**:
+  1. **NATIVE (в плане порта)**: T19/T20 (Layer 7) — перенос P2P allreduce форка вместо NCCL →
+     tensor на V100 без NCCL (G08-референс форка 1558–1612 t/s получен именно так).
+  2. **СЕЙЧАС (разблокировать tensor-тесты)**: NCCL с sm_70 из CUDA-12-линии —
+     `uv pip install nvidia-nccl-cu12==2.27.5` (uv стоит; нужна сеть) или pip; ПРОВЕРИТЬ:
+     `cuobjdump --list-elf .../nvidia/nccl/lib/libnccl.so.2 | grep -oE "sm_[0-9]+" | sort -u`
+     (ожидать sm_70); затем в launch-скрипт: `export LD_LIBRARY_PATH="/путь/к/lib:$LD_LIBRARY_PATH"`
+     (ПЕРЕД системным). Альтернативы: NVIDIA txz nccl 2.28.x+cuda12 (developer.nvidia.com, логин)
+     или сборка NCCL из исходников с CUDA 12.9 (sm_70 гарантированно).
+  3. **ПОКА**: все TP2-тесты в layer-режиме (работает).
+- Статус [OPEN] без изменений: TP2-части G04/G08/G09 блокируются, пока нет пункта 1 или 2.

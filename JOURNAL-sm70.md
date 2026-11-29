@@ -575,3 +575,37 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   diff пуст = ИСТИННЫЙ PASS G06 A/B. После PASS: [x] G06 (руками HUMAN или по его явному запросу)
   → цикл подхватывает T17 [AGENT].
 - Тронуто: verify/gdn_chunk_ab.sh (+10/−2: binary-смена + guard + шапка), этот журнал.
+
+## 2026-11-29 | B01 (HUMAN-трек) | ROOT CAUSE: системный NCCL без sm_70; G06 A/B — ожидает HUMAN; скрипт упрощён
+- HUMAN-коммиты (дерево чистое): 26cc028 (RUN_TENSOR_2_SERVER_8080_tensor{,_DEV}.sh), 2df0e45
+  (run_tensor_log.txt), d912109 (RUN_TENSOR_2_SERVER_8080_layer_DEV.sh, run_tensor_log2.txt).
+  DEV-ини (родная папка, вне репо): llama-models_tensor_x2_DEV.ini = tensor_x2 минус MTP (закомм.),
+  минус cache-type-k/v (закомм. → f16), ctx 32768; G06_log.txt = отчёт HUMAN.
+- РЕЗУЛЬТАТ РУЧНЫХ ПРОГОНОВ: layer-режим (2×V100, layer split) — **УСПЕШНО** (порт-рантайм в
+  порядке); tensor-режим — краш (B01, 4-е воспроизведение: 12:43 + 12:49).
+- ROOT CAUSE (доказано): единственный NCCL на системе = libnccl2 **2.32.6-1+cuda13.5** (apt —
+  только он; /usr/local/cuda/lib64 без nccl; uv-cache — только метаданные nvidia-nccl-cu12
+  2.27.5/2.29.7, тело wheel не кэшировано; в .tmp uv-каталогах — 1.9MB-заглушки без device code).
+  `cuobjdump --list-elf libnccl.so.2.32.6`: ядра ТОЛЬКО sm_75(58)/sm_80(58)/sm_90(58)/sm_100(78)/
+  sm_107(58)/sm_110(58)/sm_120(58) — **sm_70 НЕТ** (Volta удалён в CUDA 13; "sm_70"×2 в strings =
+  метаданные, как у sm_35/50/60). Лог: `NCCL version 2.32.6+cuda13.5` → ring OK →
+  `NCCL WARN Cuda failure 'named symbol not found'` (ncclLaunchKernel, enqueue.cc:1970, device 1)
+  → unhandled cuda error в ggml_backend_cuda_comm_allreduce_nccl (ggml-cuda.cu:1446) → abort.
+- Выводы: (1) НЕ баг стока и НЕ вина порта — причина в СРЕДЕ (NCCL-библиотека), краш в стоковом
+  NCCL-пути (sm70-код там мёртв); (2) **дополнительные ключи запуска НЕ нужны** — никакими
+  флагами заставить NCCL запустить несуществующее ядро нельзя; B01-next 1/2/4 выполнены
+  (NCCL_DEBUG=INFO, MTP off, cache-кв. off) — краш тот же; (3) layer-режим работает (NCCL не
+  используется) — согласуется; (4) форк-TP2 работал на V100 БЕЗ NCCL (свой P2P allreduce) →
+  нативный фикс = T19/T20 (Layer 7).
+- ФИКСЫ (HUMAN, по приоритету — детали в BLOCKED.md): (1) native: T19/T20 — P2P allreduce вместо
+  NCCL; (2) сейчас: NCCL с sm_70 из CUDA-12-линии (uv pip install nvidia-nccl-cu12==2.27.5 или
+  pip; ПРОВЕРИТЬ cuobjdump → sm_70; LD_LIBRARY_PATH — ПЕРЕД системным) / NVIDIA txz 2.28.x+cuda12 /
+  сборка из исходников с 12.9; (3) пока: TP2-тесты в layer-режиме.
+- G06 A/B: первый прогон HUMAN = ЛОЖНЫЙ PASS (пустые .txt — зафиксировано в записи выше; фикс
+  35d88af). HUMAN: «не нравится скрипт, проверяю руками» — скрипт УПРОЩЁН (шапка короче, убран
+  закомментированный version-check; env-блок и guard не тронуты), остаётся рабочим инструментом.
+  A/B — на HUMAN (скриптом или руками через сервер). G06 [ ] до A/B.
+- ПЛАНЫ: следующая [AGENT]-задача T17 (Layer 6) — в НОВОМ окне (стандартная фраза
+  NEW-WINDOW-PROMPT.md). B01 — HUMAN-трек. G05-runtime — ждёт освобождения сервера.
+- Тронуто: verify/gdn_chunk_ab.sh (упрощение, bash -n OK), BLOCKED.md (B01 update),
+  TODO-SM70.md (прим. G04/G06), этот журнал.

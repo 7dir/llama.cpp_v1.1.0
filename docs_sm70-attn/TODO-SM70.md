@@ -99,6 +99,9 @@
       примечания (2026-11-29): СБОРКА PASS @ 16c915e (build_log.txt, 0 ошибок); tensor-часть гейта
       заблокирована B01 (NCCL-краш, layer-режим работает); Linux-адаптация kvu_gate.py (llama-server.exe →
       $DST/build/bin/llama-server) — НЕ срочная, делать позже, отдельной задачей [AGENT]
+      (12:43/12:49 @6ac0c58: B01 воспроизведён 4-й раз (MTP off, cache-кв. off) — ROOT CAUSE: системный
+      NCCL 2.32.6+cuda13.5 без sm_70 ('named symbol not found'); ключи запуска не помогут; BLOCKED.md)
+
 
 ## Layer 4 — skinny + dequant
 - [x] **T13 [AGENT]** — dequant-dispatch
@@ -138,7 +141,9 @@
       0/16384 PASS (бинарник = a.out!). GDN A/B: что/зачем/команды — журнал 2026-11-29 (модель qwen35 =
       GDN-модель, prompt_22k, greedy, ctx<30k). G06 → T17.
       (обновлено 11:33: HUMAN nvcc — без ошибок; А/B-скрипт готов: verify/gdn_chunk_ab.sh — HUMAN запускает позже;
-       коррекция: build-sm70 в $SRC = нормальная сборка форка (свой LLAMACPP), конфликт имён не было — журнал G06 3/3).
+       коррекция: build-sm70 в $SRC = нормальная сборка форка (свой LLAMACPP), конфликт имён не было — журнал G06 3/3). A/B: первый прогон HUMAN = ЛОЖНЫЙ PASS (пустые .txt, REPL→TTY) — скрипт исправлен (llama-completion + guard)
+      и упрощён; HUMAN проверяет руками (layer-сервер УСПЕШНО; tensor = B01). G06 [ ] до A/B.
+
 
 ## Layer 6 — spec-decode fix
 - [ ] **T17 [AGENT]** — аудит апстрима (сначала проверить!)
