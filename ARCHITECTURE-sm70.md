@@ -251,11 +251,15 @@ gdn-prologue-fusion, kvu-mask-driven, perf-inventory).
 + пометку в BLOCKS и здесь.
 
 **Питфолы (попадались в этом проекте):**
-- **Положение блока (T24)**: при переносе self-contained-блока сверять не только ссылки, но и
-  ПЕРЕД/ПОСЛЕ относительно структур, на которые блок ссылается. В форке `struct server_slot` (L261)
-  была РАНЬШЕ sidecar-блока (L860+); в v1.1.0 struct на L585 — вставка «в то же относительное место»
-  у верха файла дала `'server_slot' does not name a type`. Правило: точка вставки — ПОСЛЕ всех
-  типов, на которые блок ссылается (в форке: после struct server_slot, перед server_context_impl).
+- **Положение блока и точные типы (T24, 2 ошибки сборки)**: при переносе self-contained-блока
+  сверять не только ссылки, но и: (1) ПЕРЕД/ПОСЛЕ — точка вставки ПОСЛЕ всех типов, на которые блок
+  ссылается (в форке struct server_slot L261 раньше блока L860+; в v1.1.0 struct на L585 — вставка
+  у верха дала `'server_slot' does not name a type`); (2) ТОЧНЫЙ ТИП членов (включая const и
+  шаблонные аргументы) — upstream менял хранилище: форк `list<common_prompt_checkpoint>` → v1.1.0
+  `list<shared_ptr<const common_prompt_checkpoint>>` (server-slot-sched.h:25, struct server_prompt,
+  НЕ server_tokens) — первая адаптация учла shared_ptr, но не const → ошибка на restore-хуке.
+  Правило: для каждого типа/члена блока сверять в DST (а) где объявлен, (б) точный тип,
+  (в) где определён (header vs .cpp).
 - **LD_LIBRARY_PATH-ловушка**: запускать $DST-бинарники только с `LD_LIBRARY_PATH=$DST/build/bin`
   (иначе тихо гоняются библиотеки форка из пути).
 - **Ложный PASS A/B**: llama-cli REPL пишет в TTY, минуя redirect → `llama-completion` +

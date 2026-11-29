@@ -266,10 +266,14 @@
       вариант (а) HUMAN: флаг `--slot-save-checkpoints` (common.h/arg.cpp, default 0 = выкл);
       хуки: save — до save_slot_checkpoints, restore — после prompt.tokens (sidecar нет = сток).
       Проверка PASS: grep-count 37 (≥25), LLCKPTV1 найден; diff с форком = только shared_ptr-строки.
-      FIX (2026-11-29, HUMAN build_log.txt): ошибка «'server_slot' does not name a type» — блок был
+      FIX #1 (2026-11-29, HUMAN build_log.txt): «'server_slot' does not name a type» — блок был
       вставлен ПЕРЕД определением struct server_slot (v1.1.0: L585; в форке struct раньше блока).
       Блок (315 строк, дословно) перенесён перед `struct server_context_impl` — порядок как в форке;
-      код не менялся (сверено IDENTICAL). Ждёт повторной HUMAN-сборки.
+      код не менялся (сверено IDENTICAL). Коммит 5a4b3aa.
+      FIX #2 (2026-11-29, HUMAN build_log.txt): «invalid initialization of reference ... shared_ptr<const»
+      — в v1.1.0 server_prompt::checkpoints = list<shared_ptr<const common_prompt_checkpoint>>;
+      `const` добавлен в load-сигнатуру/kept/push_back (7 строк). Последовательность ошибок и
+      meta-урок — JOURNAL-sm70.md (запись T24 FIX #2).
       Аудит СНАЧАЛА (протокол): в стоке v1.1.0 ЕСТЬ context checkpoints в slot save/restore —
       inline-аппендикс В ФАЙЛЕ состояния: SLOT_CKPT_MAGIC "SCKP" (server-context.cpp:2767-2768),
       save_slot_checkpoints :2804 / load_slot_checkpoints :2840, проводка :3227/:3304-3305,

@@ -46,7 +46,9 @@
 | `ea1c91c` | T23 — удаление baseline/ | − `baseline/` (7 файлов: README, prompts/{make_prompts.sh, prompt_{554,22k,174k}.txt}, 1gpu/, tp2/); `verify/gdn_chunk_ab.sh` (промпт → обязательный аргумент) |
 | `df2a850` | сверка с внешним 4-блочным планом | + `CHANGELOG-sm70.md`; SPEC: Layer 9 (T24/G10/T25); решения D9–D11 |
 | (этот) | D12 — реорганизация доков | + `ARCHITECTURE-sm70.md`, `BLOCKS-sm70.md`, `RALPH-LOOP.md`; `docs_sm70-attn/TODO-SM70.md` → `SPEC-sm70.md` (сводка статусов); − `docs_sm70-attn/PROMPT-sm70.md` (в RALPH-LOOP); ссылки обновлены |
-| `6076824` | T24 — slot-ckpt sidecar (CRC-32) | `tools/server/server-context.cpp` (+328: slot_ckpt_* + 2 хука; форк `e6ad13802`, адаптация: checkpoints = list<shared_ptr>), `common/common.h` (+1: n_slot_save_checkpoints), `common/arg.cpp` (+10: `--slot-save-checkpoints`) |
+| `6076824` | T24 — slot-ckpt sidecar (CRC-32) | `tools/server/server-context.cpp` (+328: slot_ckpt_* + 2 хука; форк `e6ad13802`, адаптация: checkpoints = list<shared_ptr<const>>), `common/common.h` (+1: n_slot_save_checkpoints), `common/arg.cpp` (+10: `--slot-save-checkpoints`) |
+| `5a4b3aa` | T24 fix#1 — ошибка сборки | `tools/server/server-context.cpp` (move блока 315 строк L52→L1034, после struct server_slot; код не менялся) |
+| (этот) | T24 fix#2 — ошибка сборки | `tools/server/server-context.cpp` (7 строк: `const` в load-сигнатуре/kept/push_back — v1.1.0 `server_prompt::checkpoints` = `list<shared_ptr<const common_prompt_checkpoint>>`) |
 | (этот) | T26 — диаграммы связей | + `docs/sm70-diagram-stock-vs-port.md` (2 mermaid: сток vs порт), `docs/sm70-diagram-blocks-tasks-files.md` (1 mermaid: блоки↔задачи↔файлы↔гейты) |
 
 **Вспомогательные коммиты G06 A/B** (скрипт `verify/gdn_chunk_ab.sh`): `0ca9dcc`, `b27876b`,

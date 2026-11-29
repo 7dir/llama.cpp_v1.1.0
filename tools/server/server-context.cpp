@@ -1065,10 +1065,10 @@ static bool add_mtmd_chunk(const server_slot & slot, const mtmd_input_chunk * ch
 // whole sidecar. A missing or disabled sidecar is not an error - restore proceeds without
 // checkpoints.
 //
-// v1.1.0 adaptation (T24): server_tokens::checkpoints is
-// std::list<std::shared_ptr<common_prompt_checkpoint>> (upstream changed from value storage),
-// so the save loop dereferences the shared_ptr and the load side produces shared_ptr entries;
-// everything else is verbatim from the fork.
+// v1.1.0 adaptation (T24): server_prompt::checkpoints (server-slot-sched.h) is
+// std::list<std::shared_ptr<const common_prompt_checkpoint>> (upstream changed from value
+// storage in the fork), so the save loop dereferences the shared_ptr (read-only) and the
+// load side produces shared_ptr<const> entries; everything else is verbatim from the fork.
 
 static constexpr uint64_t SLOT_CKPT_MAGIC     = 0x315654504B434C4CULL; // "LLCKPTV1" (little-endian)
 static constexpr uint32_t SLOT_CKPT_VERSION   = 1;
@@ -1174,7 +1174,7 @@ static bool slot_checkpoints_load_sidecar(
         const server_slot & slot,
         int32_t n_max,
         size_t n_ctx_checkpoints,
-        std::list<std::shared_ptr<common_prompt_checkpoint>> & out) {
+        std::list<std::shared_ptr<const common_prompt_checkpoint>> & out) {
     out.clear();
 
     if (n_max <= 0) {
@@ -1228,7 +1228,7 @@ static bool slot_checkpoints_load_sidecar(
     }
 
     const size_t n_prompt_tokens = slot.prompt.tokens.size();
-    std::list<std::shared_ptr<common_prompt_checkpoint>> kept;
+    std::list<std::shared_ptr<const common_prompt_checkpoint>> kept;
 
     for (uint32_t i = 0; i < n_checkpoints; ++i) {
         int64_t  n_tokens = 0;
@@ -1331,7 +1331,7 @@ static bool slot_checkpoints_load_sidecar(
         }
 
         ckpt.id_task = -1; // task ids are per-run, not meaningful after restore
-        kept.push_back(std::make_shared<common_prompt_checkpoint>(std::move(ckpt)));
+        kept.push_back(std::make_shared<const common_prompt_checkpoint>(std::move(ckpt)));
     }
 
     // make sure the whole sidecar was consumed (no trailing garbage)

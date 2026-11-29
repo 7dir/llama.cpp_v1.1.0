@@ -874,3 +874,29 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Урок (в ARCHITECTURE §8-пифолы добавить при следующем дотачивании): при переносе self-contained-блока
   сверять не только ссылки, но и ПЕРЕД/ПОСЛЕ относительно структур, на которые блок ссылается.
 - Тронуто: tools/server/server-context.cpp (move 315 строк: 52 → 1034), этот журнал. Компиляция — повторная HUMAN-сборка.
+
+## 2026-11-29 | T24 FIX #2 + ПОСЛЕДОВАТЕЛЬНОСТЬ ошибок сборки и фиксов (документация по запросу HUMAN)
+- **Ошибка #2** (HUMAN, build_log.txt, повторная сборка после fix #1): :3624
+  `invalid initialization of reference of type 'list<shared_ptr<common_prompt_checkpoint>>&' from
+  expression of type 'list<shared_ptr<const common_prompt_checkpoint>>'` — в v1.1.0
+  `server_prompt::checkpoints` (server-slot-sched.h:25, struct server_prompt — НЕ server_tokens) =
+  `std::list<std::shared_ptr<const common_prompt_checkpoint>>` (const ВНУТРИ shared_ptr), а моя
+  load-сигнатура брала не-const `list<shared_ptr<common_prompt_checkpoint>>&`. Первая адаптация
+  (T24) учла переход value → shared_ptr, но пропустила `const`.
+- **FIX #2**: 3 строки + комментарий: load-сигнатура → `list<shared_ptr<const ...>>&`, `kept` → тот
+  же тип, `push_back(make_shared<const common_prompt_checkpoint>(std::move(ckpt)))`. Save-сторона
+  не трогалась (только read-only `ckpt->`, совместимо). git diff = 7 строк.
+
+### ПОСЛЕДОВАТЕЛЬНОСТЬ ошибок сборки T24 (полная картина)
+| # | Сборка | Симптом | Root cause | Фикс | Коммит |
+|---|---|---|---|---|---|
+| 1 | после T24 | :128/:192 `'server_slot' does not name a type` + каскад `const int&` | ПОЛОЖЕНИЕ блока: вставлен на L49 (после HTTP_POLLING_SECONDS), а `struct server_slot` в v1.1.0 на L585; в форке struct (L261) была РАНЬШЕ блока (L860) | move блока (315 строк, дословно) на L1034 — перед `struct server_context_impl` (порядок форка) | `5a4b3aa` |
+| 2 | после fix #1 | :3624 `invalid initialization of reference ... shared_ptr<const ...>` | ТИП члена: v1.1.0 `server_prompt::checkpoints` = `list<shared_ptr<const common_prompt_checkpoint>>` (форк — value-хранилище); первая адаптация учла shared_ptr, но не const | `const` в load-сигнатуре/kept/push_back (7 строк) | (этот) |
+
+**Meta-урок (обобщение обоих фиксов)**: аудит T24 «48 ссылок, self-contained» проверял наличие
+ССЫЛОК, но не (а) ПОРЯДОК объявлений в v1.1.0 (структуры могут стоять в другом месте файла) и
+(б) ТОЧНЫЕ ТИПЫ членов, на которые ссылки указывают (upstream менял хранилище: value →
+shared_ptr → shared_ptr<const>). Правило для будущих переносов: для каждого типа/члена, на который
+блок ссылается, сверять в DST и (1) где объявлен (точка вставки — после), (2) точный тип (включая
+const и шаблонные аргументы), (3) где определён (header vs .cpp). Внесено в ARCHITECTURE §8 пифолы.
+- Тронуто: tools/server/server-context.cpp (7 строк), этот журнал. Компиляция — повторная HUMAN-сборка.
