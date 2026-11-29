@@ -760,3 +760,18 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   (ре-pin только если ядро правилось) + bash -n.
 - T21/T22/T23 не начаты ([ ]) — по протоколу ждём «старт».
 - Тронуто: TODO-SM70.md (T21/T22 переписаны, T23 новая, прим. G00/G09), этот журнал.
+
+## 2026-11-29 | T21 [AGENT] | перенос tooling/docs — PASS (verify 5 + docs 6 + README, скоуп урезанный)
+- Скопировано из $SRC: verify/{sm70_verify.cu, sm70_verify_maskmd.cu, run.sh, kvu_gate.py,
+  mtmd_vision_check.py} (CRLF→LF в mtmd_vision_check.py, +x у run.sh) и docs/sm70-*.md (6 шт) +
+  README-sm70.md. НЕ копировано: bench/ целиком, debug/A/B-скрипты, micro-тесты, парсеры, .ps1/.bat,
+  sm70gui (решение HUMAN, см. запись выше).
+- README-sm70.md — 13 правок: заголовок → «sm70 port, upstream base v1.1.0»; убраны img sm70-attn-perf.png
+  (не переносится) и секция Windows GUI (sm70gui) целиком; Quick start — заметка про build/ +
+  RUN_TENSOR_*/ini; Tooling — переписан под перенесённый набор (+ заметка «не переносится, референс =
+  форк»); Branches & sync → sm70-port/29c71bd + правило «хэши форка — сверять по коду» (E11/E12);
+  Commit chain — пометка «source-fork history»; Credits + таблица лицензий: LICENSE-tilelang (MIT,
+  Tile-AI) из gdn-chunk-sm70/ (E8).
+- Проверка PASS: ls 5 verify-файлов ок; `ls docs/sm70-*.md | wc -l` = 6; `test -f README-sm70.md`;
+  `bash -n verify/run.sh` ок; md5-guard run.sh совпадает с ядром DST (38ffd5fd…, сверено ранее).
+- Тронуто: verify/ (5 новых), docs/sm70-*.md (6 новых), README-sm70.md (новый, 13 правок), TODO-SM70.md (T21 [x]), этот журнал.

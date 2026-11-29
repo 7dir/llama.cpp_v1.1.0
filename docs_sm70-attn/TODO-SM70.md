@@ -195,7 +195,7 @@
       end-to-end с draft-mtp; референс форка 1558–1612 t/s (перемерить на Linux)
 
 ## Layer 8 — инструменты и финал
-- [ ] **T21 [AGENT]** — перенос tooling/docs (скоуп урезан HUMAN 2026-11-29: только «НУЖЕН» + docs + «ПОЛЕЗЕН»)
+- [x] **T21 [AGENT]** — перенос tooling/docs (скоуп урезан HUMAN 2026-11-29: только «НУЖЕН» + docs + «ПОЛЕЗЕН»)
       verify/ (НУЖЕН — критерии G09, standalone nvcc без сервера): sm70_verify.cu (23/23),
       sm70_verify_maskmd.cu (maskmd 8/8), run.sh (md5-guard уже проходит в DST: 38ffd5fd527f4910d7911194d5462674);
       verify/ (ПОЛЕЗЕН — пометка в журнале, справочно для ручных прогонов G04/G07): kvu_gate.py,
