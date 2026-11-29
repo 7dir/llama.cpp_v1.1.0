@@ -105,7 +105,7 @@
       подключить dequant-sm70.cuh к iq3_s/iq3_xxs/iq4_xs за LLAMA_SM70_DEQUANT_FAST (default 1);
       убедиться: фикс `& 0xF` (ac3c27910) и poisoned-output launch на месте
       проверка: `grep -n "0xF" ggml/src/ggml-cuda/dequant-sm70.cuh` найдено; `grep -rn "LLAMA_SM70_DEQUANT_FAST" ggml/src/ggml-cuda/ | wc -l` ≥ 2
-- [ ] **T14 [AGENT]** — skinny-хуки repack + mul_mat
+- [x] **T14 [AGENT]** — skinny-хуки repack + mul_mat
       хуки в buffer-load и small-M mul_mat; 🔒 таблицы internal linkage + lazy init (6cb842973; в истории форка
       заsquashed в be5db6f02 — сверять по коду: iq-skinny.cuh:43, errata E11) НЕ «чистить»;
       аудит конфликта с новыми V100-путями апстрима (#32504 MMQ MoE, #32065, #32374) → JOURNAL

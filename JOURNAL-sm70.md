@@ -354,3 +354,21 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   проверяются) — есть в $SRC/verify/, переносится в T21, гоняется в G05 (IQ_PARITY).
 - Проверка: `grep -rn "LLAMA_SM70_DEQUANT_FAST" ggml/src/ggml-cuda/ | wc -l` → 2 ≥ 2 ✓. Тронуто: только
   ggml/src/ggml-cuda/convert.cu (+28 строк); сборку не запускал (G05 — HUMAN).
+
+## 2026-11-29 | T14 | skinny-хуки repack + mul_mat в ggml-cuda.cu (Layer 4)
+- 11 блоков перенесено байт-в-байт из форка (ggml-cuda.cu +269 строк, EOL=CRLF как в форке; сток-файл
+  чистый LF — не тронут): include q4k/iq/q8-skinny.cuh; repack-guard в should_fuse_mul_mat/vec_f/vec_q;
+  repack-dispatch в начале ggml_cuda_mul_mat; fallback-обёртки q8/q4k/iq + sm70_skinny_debug_stock
+  (LLAMA_SM70_SKINNY_DEBUG_STOCK); compute_forward abort-guard на repacked в чужих ops;
+  ggml_cuda_match_mul_mat_multi; gated-pair + multi-weight fusion в ggml_cuda_try_fuse; 3 prepass
+  в ggml_backend_cuda_graph_compute.
+- 🔒 Лок 6cb842973 (заsquashed в be5db6f02, errata E11) на месте: таблицы iq-skinny.cuh — internal
+  linkage (static __device__ iq3s_grid_f16) + lazy init (iq_skinny_init_lut_kernel) — не трогал,
+  не «чистил» (T02-копии md5-идентичны форку).
+- Аудит дрейфа (V100-пути апстрима #32504/#32065/#32374): repack-проверки стоят ПЕРЕД fwht/mmvf/mmf/
+  mmvq/mmq_few/mmq/fp8/cublas в ggml_cuda_mul_mat; prepass репакует ТОЛЬКО src0 plain-MUL_MAT
+  (оп-фильтр внутри prepass) → веса MUL_MAT_ID (MoE, MMQ-MoE, few-row MMQ) никогда не репакутся;
+  vec_f/vec_q в v1.1.0 дрейфовали (gate-параметр, сигнатуры mmvq/mmq_few), но хук = первые строки
+  после dst= и позиционно независим; якорь fusion (после lambda get_bias_tensor) в v1.1.0 сохранён.
+- Проверка: `grep -rn "LLAMA_SM70_SKINNY" ggml/src/ggml-cuda/*.cu | wc -l` → 3 ≥ 3 ✓; diff всех 11
+  блоков SRC↔DST чистый. Тронуто: только ggml/src/ggml-cuda/ggml-cuda.cu; сборку не запускал (G05 — HUMAN).

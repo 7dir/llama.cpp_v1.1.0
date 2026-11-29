@@ -65,6 +65,9 @@
 #include "ggml-cuda/wkv.cuh"
 #include "ggml-cuda/gla.cuh"
 #include "ggml-cuda/gated_delta_net.cuh"
+#include "ggml-cuda/q4k-skinny.cuh"  // port of llama.cpp-v100 v100-1.1.1 (MIT)
+#include "ggml-cuda/iq-skinny.cuh"  // IQ codec family (T2), same lineage
+#include "ggml-cuda/q8-skinny.cuh"
 #include "ggml-cuda/dsv4-hc.cuh"
 #include "ggml-cuda/set.cuh"
 #include "ggml-cuda/set-rows.cuh"
@@ -2228,6 +2231,12 @@ static bool ggml_cuda_should_fuse_mul_mat(const ggml_tensor * ffn_up,
 
     GGML_ASSERT(ffn_up && ffn_gate && glu);
 
+    // the mul_mat_vec fusions cannot read a repacked Q4_K weight; a plain pair is fused by
+    // the skinny gated kernel instead (ported from llama.cpp-v100 v100-1.1.1, MIT)
+    if (ggml_cuda_q4k_skinny_is_repacked(ffn_up->src[0]) || ggml_cuda_q4k_skinny_is_repacked(ffn_gate->src[0])) {
+        return false;
+    }
+
     if (!is_mul_mat && !is_mul_mat_id) {
         return false;
     }
@@ -2305,6 +2314,11 @@ static bool ggml_cuda_should_fuse_mul_mat_vec_f(const ggml_tensor * tensor, cons
     ggml_tensor *       src1 = tensor->src[1];
     const ggml_tensor * dst  = tensor;
 
+    if (ggml_cuda_q8_skinny_is_repacked(src0) || ggml_cuda_q4k_skinny_is_repacked(src0) ||
+            ggml_cuda_iq_skinny_is_repacked(src0)) {
+        return false;
+    }
+
     const bool is_mul_mat_id = tensor->op == GGML_OP_MUL_MAT_ID;
 
     bool use_mul_mat_vec_f =
@@ -2338,6 +2352,11 @@ static bool ggml_cuda_should_fuse_mul_mat_vec_q(const ggml_tensor * tensor) {
     ggml_tensor *       src1 = tensor->src[1];
     const ggml_tensor * dst  = tensor;
 
+    if (ggml_cuda_q8_skinny_is_repacked(src0) || ggml_cuda_q4k_skinny_is_repacked(src0) ||
+            ggml_cuda_iq_skinny_is_repacked(src0)) {
+        return false;
+    }
+
     const bool bad_padding_clear = ggml_backend_buffer_get_usage(src0->buffer) == GGML_BACKEND_BUFFER_USAGE_COMPUTE &&
                                    ggml_nbytes(src0) != ggml_backend_buffer_get_alloc_size(src0->buffer, src0) &&
                                    src0->view_src;
@@ -2366,6 +2385,13 @@ static bool ggml_cuda_should_fuse_mul_mat_vec_q(const ggml_tensor * tensor) {
 
     return use_mul_mat_vec_q;
 }
+
+// skinny fallback wrappers (ported from llama.cpp-v100 v100-1.1.1, MIT): repacked weights
+// that the small-M skinny kernels cannot handle are expanded to dense F16 and sent back
+// through the regular path.
+static void ggml_cuda_mul_mat_q8_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);
+static void ggml_cuda_mul_mat_q4k_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);
+static void ggml_cuda_mul_mat_iq_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);
 
 static bool ggml_cuda_match_shared_expert(const ggml_cgraph * graph, int routed_idx, int shared_idx) {
     if (routed_idx + 2 >= graph->n_nodes || shared_idx + 2 >= graph->n_nodes || shared_idx < routed_idx + 3) {
@@ -2535,6 +2561,21 @@ static bool ggml_cuda_should_fuse_mul_mat_q(const ggml_tensor * up, const ggml_t
 static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
     GGML_TENSOR_BINARY_OP_LOCALS
 
+    if (ggml_cuda_q8_skinny_is_repacked(src0)) {
+        ggml_cuda_mul_mat_q8_skinny(ctx, src0, src1, dst);
+        return;
+    }
+
+    if (ggml_cuda_q4k_skinny_is_repacked(src0)) {
+        ggml_cuda_mul_mat_q4k_skinny(ctx, src0, src1, dst);
+        return;
+    }
+
+    if (ggml_cuda_iq_skinny_is_repacked(src0)) {
+        ggml_cuda_mul_mat_iq_skinny(ctx, src0, src1, dst);
+        return;
+    }
+
     if (ggml_cuda_op_mul_mat_use_fwht(dst) && ggml_cuda_op_fwht(ctx, src1, dst)) {
         return;
     }
@@ -2598,6 +2639,111 @@ static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor
 
 // returns true when ggml_cuda_mul_mat_id takes the fallback path that requires stream synchronization
 // [TAG_MUL_MAT_ID_CUDA_GRAPHS]
+// skinny fallback wrappers (ported from llama.cpp-v100 v100-1.1.1, MIT): repacked weights
+// the small-M kernels cannot handle are expanded to dense F16 and sent through the regular path.
+static void ggml_cuda_mul_mat_q8_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+    if (ggml_cuda_q8_skinny_mul_mat(ctx, src0, src1, dst)) {
+        return;
+    }
+
+    const int64_t k = src0->ne[0];
+    const int64_t n = src0->ne[1];
+    ggml_cuda_pool_alloc<half> src0_f16(ctx.pool(), ggml_nelements(src0));
+    ggml_cuda_q8_skinny_to_f16(src0, src0_f16.get(), ctx.stream());
+
+    ggml_tensor src0_tmp = *src0;
+    src0_tmp.type = GGML_TYPE_F16;
+    src0_tmp.data = src0_f16.get();
+    src0_tmp.extra = nullptr;
+    src0_tmp.nb[0] = sizeof(half);
+    src0_tmp.nb[1] = src0_tmp.nb[0] * k;
+    src0_tmp.nb[2] = src0_tmp.nb[1] * n;
+    src0_tmp.nb[3] = src0_tmp.nb[2];
+
+    ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+}
+
+static void ggml_cuda_mul_mat_q4k_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+    if (ggml_cuda_q4k_skinny_mul_mat(ctx, src0, src1, dst)) {
+        return;
+    }
+
+    const int64_t k = src0->ne[0];
+    const int64_t n = src0->ne[1];
+    ggml_cuda_pool_alloc<half> src0_f16(ctx.pool(), ggml_nelements(src0));
+    ggml_cuda_q4k_skinny_to_f16(src0, src0_f16.get(), ctx.stream());
+
+    ggml_tensor src0_tmp = *src0;
+    src0_tmp.type = GGML_TYPE_F16;
+    src0_tmp.data = src0_f16.get();
+    src0_tmp.extra = nullptr;
+    src0_tmp.nb[0] = sizeof(half);
+    src0_tmp.nb[1] = src0_tmp.nb[0] * k;
+    src0_tmp.nb[2] = src0_tmp.nb[1] * n;
+    src0_tmp.nb[3] = src0_tmp.nb[2];
+
+    ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+}
+
+// debug isolation switch (temporary): force a class of repacked tensors back onto the
+// stock path, so a failure can be attributed to the IQ codecs, the k-quant codecs, or
+// the presence of the side buffers themselves
+static bool sm70_skinny_debug_stock(const ggml_tensor * t) {
+    static const int mode = [] {
+        const char * e = getenv("LLAMA_SM70_SKINNY_DEBUG_STOCK");
+        return e ? atoi(e) : 0; // 1 = IQ types stock, 2 = k-quant types stock, 3 = both
+    }();
+    if (mode == 0) {
+        return false;
+    }
+    const bool iq = t->type == GGML_TYPE_IQ3_S || t->type == GGML_TYPE_IQ3_XXS ||
+                    t->type == GGML_TYPE_IQ2_XS || t->type == GGML_TYPE_IQ2_S;
+    return (mode & 1) ? iq : (mode & 2) ? !iq : false;
+}
+
+static void ggml_cuda_mul_mat_iq_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+    if (sm70_skinny_debug_stock(src0)) {
+        ggml_tensor src0_tmp = *src0;
+        src0_tmp.extra = nullptr;
+        ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+        return;
+    }
+    // Hybrid policy (measured 2026-10-13): the M>64 expansion path is much faster than
+    // the stock mmq/DP4A path (single-V100 pp512 938.8 vs 653.8 t/s with design B) while
+    // the small-M skinny kernels do not beat mmq for the IQ types (tg128 24.5-29.8 vs
+    // 29.8 t/s). So: M > 64 takes the expansion, M <= 64 stays on the stock path with
+    // the ORIGINAL tensor bytes (out-of-place repack keeps them intact).
+    const int64_t m = src1->ne[1];
+    if (m <= 64) {
+        ggml_tensor src0_tmp = *src0;
+        src0_tmp.extra = nullptr; // route around the slim wrapper; data is the original tensor
+        ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+        return;
+    }
+
+    if (ggml_cuda_iq_skinny_mul_mat(ctx, src0, src1, dst)) {
+        return;
+    }
+
+    // the small-M kernel did not take it: expand the side buffer to dense F16 and use
+    // the regular path (same fallback model as the q8/q4k skinny wrappers)
+    const int64_t k = src0->ne[0];
+    const int64_t n = src0->ne[1];
+    ggml_cuda_pool_alloc<half> src0_f16(ctx.pool(), ggml_nelements(src0));
+    ggml_cuda_iq_skinny_to_f16(src0, src0_f16.get(), ctx.stream());
+
+    ggml_tensor src0_tmp = *src0;
+    src0_tmp.type = GGML_TYPE_F16;
+    src0_tmp.data = src0_f16.get();
+    src0_tmp.extra = nullptr;
+    src0_tmp.nb[0] = sizeof(half);
+    src0_tmp.nb[1] = src0_tmp.nb[0] * k;
+    src0_tmp.nb[2] = src0_tmp.nb[1] * n;
+    src0_tmp.nb[3] = src0_tmp.nb[2];
+
+    ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+}
+
 static bool ggml_cuda_mul_mat_id_needs_sync(const ggml_tensor * dst, const int cc) {
     const ggml_tensor * src0 = dst->src[0];
     const ggml_tensor * src1 = dst->src[1];
@@ -2810,6 +2956,23 @@ static void ggml_cuda_mul_mat_id(ggml_backend_cuda_context & ctx, ggml_tensor * 
 }
 
 static bool ggml_cuda_compute_forward(ggml_backend_cuda_context & ctx, struct ggml_tensor * dst) {
+    // A repacked Q8_0/Q4_K tensor only carries weights for MUL_MAT src0; anything else reading
+    // it would interpret the repacked bytes as the quantized type, so abort loudly instead of
+    // computing garbage. (ported from llama.cpp-v100 v100-1.1.1, MIT)
+    if (dst->op != GGML_OP_MUL_MAT ||
+            (dst->src[1] != nullptr && (ggml_cuda_q8_skinny_is_repacked(dst->src[1]) || ggml_cuda_q4k_skinny_is_repacked(dst->src[1])))) {
+        for (int i = 0; i < GGML_MAX_SRC; ++i) {
+            const ggml_tensor * src = dst->src[i];
+            if (src == nullptr) {
+                continue;
+            }
+            if (ggml_cuda_q8_skinny_is_repacked(src) || ggml_cuda_q4k_skinny_is_repacked(src) ||
+                (src->view_src != nullptr && (ggml_cuda_q8_skinny_is_repacked(src->view_src) || ggml_cuda_q4k_skinny_is_repacked(src->view_src)))) {
+                GGML_ABORT("%s: op %s reads a repacked tensor %s", __func__, ggml_op_name(dst->op), src->name);
+            }
+        }
+    }
+
     switch (dst->op) {
         case GGML_OP_ARGMAX:
             ggml_cuda_argmax(ctx, dst);
@@ -4208,6 +4371,61 @@ static bool ggml_cuda_match_moe_weighted_reduction(
 }
 
 
+// try and fuse nodes and return the number of nodes to skip
+// shared-src1 MUL_MAT group matcher for the skinny multi-weight kernel
+// (ported from llama.cpp-v100 v100-1.1.1, MIT)
+static int ggml_cuda_match_mul_mat_multi(const ggml_cgraph * cgraph, int node_idx,
+                                         const ggml_tensor * src0s[4], ggml_tensor * dsts[4],
+                                         bool q4k) {
+    const ggml_tensor * first = cgraph->nodes[node_idx];
+    if (first->op != GGML_OP_MUL_MAT) {
+        return 0;
+    }
+    const ggml_tensor * src1 = first->src[1];
+    if (src1 == nullptr || src1->type != GGML_TYPE_F32 || !ggml_is_contiguous(src1) ||
+            src1->ne[2] != 1 || src1->ne[3] != 1 || src1->ne[1] < 1 || src1->ne[1] > 64) {
+        return 0;
+    }
+    const int64_t k = first->src[0]->ne[0];
+    if (k % 32 != 0) {
+        return 0;
+    }
+    int n = 0;
+    while (n < 4 && node_idx + n < cgraph->n_nodes) {
+        ggml_tensor * node = cgraph->nodes[node_idx + n];
+        if (node->op != GGML_OP_MUL_MAT || node->src[1] != src1 ||
+                (node->flags & GGML_TENSOR_FLAG_OUTPUT) != 0) {
+            break;
+        }
+        const ggml_tensor * w = node->src[0];
+        if (w->ne[0] != k) {
+            break;
+        }
+        if (q4k) {
+            if (!ggml_cuda_q4k_skinny_is_repacked(w) || w->type != first->src[0]->type) {
+                break;
+            }
+        } else {
+            if (ggml_cuda_q4k_skinny_is_repacked(w)) {
+                break;
+            }
+            const bool repacked = ggml_cuda_q8_skinny_is_repacked(w);
+            const bool narrow = w->type == GGML_TYPE_Q8_0 && w->view_src == nullptr && w->op == GGML_OP_NONE &&
+                                w->ne[1] % 32 != 0;
+            if (!repacked && (!narrow || src1->ne[1] > 16)) {
+                break;
+            }
+        }
+        if (node->type != GGML_TYPE_F32 || !ggml_is_contiguous(node)) {
+            break;
+        }
+        src0s[n] = w;
+        dsts[n]  = node;
+        ++n;
+    }
+    return n >= 2 ? n : 0;
+}
+
 static bool ggml_cuda_can_fuse(const struct ggml_cgraph *                cgraph,
                                int                                       node_idx,
                                std::initializer_list<enum ggml_op>       ops,
@@ -4779,6 +4997,53 @@ static int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph 
         GGML_ASSERT(bias_node->src[0] == mul_node);
         return bias_node->src[1];
     };
+
+    // skinny gated pair + skinny multi-weight fusion (ported from llama.cpp-v100 v100-1.1.1, MIT).
+    // Qwen3.5/3.8 FFN carries no ffn bias, so gate/up/GLU are graph-adjacent: match the bare
+    // triple directly and let the repacked kernels write GLU in one launch. Runs before the
+    // generic scale/bias lanes; non-repacked weights fall through untouched.
+    if (node->op == GGML_OP_MUL_MAT && i + 2 < cgraph->n_nodes) {
+        const ggml_tensor * gluN  = cgraph->nodes[i + 2];
+        const ggml_tensor * gateN = cgraph->nodes[i];
+        const ggml_tensor * upN   = cgraph->nodes[i + 1];
+        if (gluN->op == GGML_OP_GLU && ggml_get_glu_op(gluN) == GGML_GLU_OP_SWIGLU &&
+                gluN->src[0]->op == GGML_OP_MUL_MAT && gluN->src[1]->op == GGML_OP_MUL_MAT &&
+                gluN->src[0]->src[1] == gluN->src[1]->src[1] &&
+                gluN->src[0] == gateN && gluN->src[1] == upN) {
+            const ggml_tensor * gateW = gateN->src[0];
+            const ggml_tensor * upW   = upN->src[0];
+            const ggml_tensor * src1  = upN->src[1];
+            const bool q4k = ggml_cuda_q4k_skinny_is_repacked(gateW);
+            const bool both = q4k ? (ggml_cuda_q4k_skinny_is_repacked(gateW) && ggml_cuda_q4k_skinny_is_repacked(upW))
+                                  : (ggml_cuda_q8_skinny_is_repacked(gateW) && ggml_cuda_q8_skinny_is_repacked(upW));
+            if (both && gateW->type == upW->type) {
+                const ggml_op glu_ops[3] = { GGML_OP_MUL_MAT, GGML_OP_MUL_MAT, GGML_OP_GLU };
+                const int     glu_out[1] = { i + 2 };
+                if (ggml_can_fuse_subgraph(cgraph, i, 3, glu_ops, glu_out, 1) &&
+                        ggml_cuda_check_fusion_memory_ranges(cgraph, i, 3, glu_out, 1) &&
+                        (q4k ? ggml_cuda_q4k_skinny_mul_mat_gated(*cuda_ctx, gateW, upW, src1, (ggml_tensor *) gluN)
+                             : ggml_cuda_q8_skinny_mul_mat_gated(*cuda_ctx, gateW, upW, src1, (ggml_tensor *) gluN))) {
+                    return 2;
+                }
+            }
+        }
+    }
+
+    // several MUL_MAT nodes sharing one src1: one input conversion + one multi-weight launch
+    if (node->op == GGML_OP_MUL_MAT) {
+        const ggml_tensor * multi_src0[4];
+        ggml_tensor *       multi_dst[4];
+        const bool q4k = ggml_cuda_q4k_skinny_is_repacked(node->src[0]);
+        const int  n_multi = ggml_cuda_match_mul_mat_multi(cgraph, i, multi_src0, multi_dst, q4k);
+        if (n_multi >= 2) {
+            const int out_nodes[1] = { i + n_multi - 1 };
+            if (ggml_cuda_check_fusion_memory_ranges(cgraph, i, n_multi, out_nodes, 1) &&
+                    (q4k ? ggml_cuda_q4k_skinny_mul_mat_multi(*cuda_ctx, multi_src0, multi_dst, n_multi, node->src[1])
+                         : ggml_cuda_q8_skinny_mul_mat_multi(*cuda_ctx, multi_src0, multi_dst, n_multi, node->src[1]))) {
+                return n_multi - 1;
+            }
+        }
+    }
 
     // gate + glu + up, with optional scale/bias on both lanes.
     for (ggml_op op : { GGML_OP_MUL_MAT, GGML_OP_MUL_MAT_ID }) {
@@ -5618,6 +5883,10 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
     ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *) backend->context;
 
     ggml_cuda_set_device(cuda_ctx->device);
+
+    ggml_cuda_q8_skinny_prepass(*cuda_ctx, cgraph);
+    ggml_cuda_q4k_skinny_prepass(*cuda_ctx, cgraph);
+    ggml_cuda_iq_skinny_prepass(*cuda_ctx, cgraph);
 
     bool use_cuda_graph             = false;
     bool cuda_graph_update_required = false;
