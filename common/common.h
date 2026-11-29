@@ -731,6 +731,7 @@ struct common_params {
     bool log_json = false;
 
     std::string slot_save_path;
+    int32_t n_slot_save_checkpoints = 0; // max number of context checkpoints to persist per slot save (0 = disabled) [T24: fork e6ad13802]
     std::string media_path; // path to directory for loading media files
     bool media_allow_private_urls = false; // allow http(s) media URLs on local or private addresses
 

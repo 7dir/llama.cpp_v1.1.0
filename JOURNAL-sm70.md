@@ -838,3 +838,16 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   (NEW-WINDOW-PROMPT читает ровно 4 файла). Решение по slot-ckpt зафиксировано ДО удаления (D9/T24).
 - HUMAN: `git push origin --all` выполнен (origin/sm70-port актуален до этого коммита).
 - Тронуто: docs_sm70-attn/TODO-SM70.md (Layer 9: T24/G10/T25), CHANGELOG-sm70.md (новый), этот журнал.
+
+## 2026-11-29 | T24 [AGENT] | slot-ckpt sidecar (CRC-32) поверх стокового save/restore — PASS (код; G10 = HUMAN-сборка)
+- Перенос дословно из $SRC (форк e6ad13802): static-функции slot_ckpt_* (CRC-32 table/crc/write/save_sidecar/
+  load_sidecar; magic "LLCKPTV1" u64, COUNT_MAX 1024, per-blob CRC tgt/dft/spec) в tools/server/
+  server-context.cpp (~330 строк после HTTP_POLLING_SECONDS); хуки: save — до стоковой save_slot_checkpoints,
+  restore — после prompt.tokens; отсутствующий sidecar = restore как сток (не ошибка). Стоковый inline "SCKP" не тронут.
+- Адаптация v1.1.0 (структура отличается от базы форка): server_tokens::checkpoints теперь
+  std::list<std::shared_ptr<common_prompt_checkpoint>> → save-цикл deref `ckpt->`, load-сигнатура/kept —
+  shared_ptr, push_back(make_shared(...)); diff с форком = ТОЛЬКО эти строки (сверено построчно).
+- Вариант (а) (HUMAN): флаг `--slot-save-checkpoints N` (default 0 = выкл; env LLAMA_ARG_SLOT_SAVE_CHECKPOINTS)
+  + член n_slot_save_checkpoints — common/common.h + common/arg.cpp (дословно форк). Includes: +cstdint/<iterator>/<limits>.
+- Проверка PASS: `grep -c "slot_ckpt\|SLOT_CKPT"` = 37 (≥25); `grep -n "LLCKPTV1"` найдено; git diff = +339 строк, 3 файла.
+- Тронуто: tools/server/server-context.cpp (+328), common/common.h (+1), common/arg.cpp (+10), SPEC (T24 [x], T26 новая), этот журнал.

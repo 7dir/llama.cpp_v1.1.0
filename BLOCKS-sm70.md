@@ -14,8 +14,8 @@
 | **D** | TP2: one-shot P2P allreduce + step profiler | `allreduce-p2p.{cu,cuh}`, `ggml-cuda.cu`, `ggml-step-prof.h`, `ggml-backend-meta.cpp`, `llama-context.cpp` | T03(часть), T19, T20, T20a | G08 ✅ | автомат (P2P) / `STEP_PROF=1` | ✅ PASS (1239 t/s prefill @22k, без NCCL) | 739 → 1558–1612 t/s prefill @22k (форк) |
 | **E** | server/KV: -kvu (сток) + auto MULTI_SEQ + KV_OCC probe | `server.cpp`, `llama-kv-cache.cpp` | T10, T11, T12 | **G04 ⏳** | auto / `KV_OCC=1` (debug) | ✅ код, сборка; runtime ждёт | unified pool без position-based-артефактов |
 | **F** | spec-декод: mtmd-фикс #27408 (dflash2 × image) | `common/speculative.cpp` (хуки НЕ нужны) | T17 ✅, T18 [~] | **G07 ⏳** | — | ✅ покрыто стоком (аудит D3); runtime-подтверждение ждёт | image request → 200 + описание |
-| **G** | tooling/docs: verify/, docs/sm70-*.md, README-sm70.md | `verify/` (5), `docs/` (6), `README-sm70.md` | T21, T22, T23 | G09 ⏳ (часть) | — | ✅ (скоуп HUMAN: без bench/debug/gui) | harness 23/23 + maskmd 8/8 |
-| **H** | slot-ckpt: sidecar `<file>.ckpt` (CRC-32) поверх стокового save/restore | `tools/server/server-context.cpp` | **T24 ⏳** | **G10 ⏳** | — (без env, как в форке) | ⏳ в работе | восстановление чекапоинтов после save/restore, CRC-детекция порчи (форк e6ad13802) |
+| **G** | tooling/docs: verify/, docs/sm70-*.md, README-sm70.md, диаграммы | `verify/` (5), `docs/` (6+2), `README-sm70.md` | T21, T22, T23, T26 | G09 ⏳ (часть) | — | ✅ (скоуп HUMAN: без bench/debug/gui) | harness 23/23 + maskmd 8/8 |
+| **H** | slot-ckpt: sidecar `<file>.ckpt` (CRC-32) поверх стокового save/restore | `tools/server/server-context.cpp`, `common.h`/`arg.cpp` (флаг) | **T24 [x]** | **G10 ⏳** | — (CLI-флаг `--slot-save-checkpoints`, default 0) | ✅ код; ждёт G10 (HUMAN-сборка) | восстановление чекапоинтов после save/restore, CRC-детекция порчи (форк e6ad13802) |
 
 Env-префиксы: `LLAMA_SM70_…` (полная таблица — ARCHITECTURE §6).
 
@@ -48,5 +48,6 @@ Layer 5: GDN (C)                                                           → G
 Layer 6: spec-фиксы (F) — SKIPPED по аудиту                                → G07 ⏳
 Layer 7: TP2 / P2P / profiler (D)                                          → G08 ✅
 Layer 8: tooling/docs (G)                                                  → G09 ⏳ (финал)
-Layer 9: slot-ckpt (H) — пост-сверка                                       → T24 ⏳ → G10 ⏳
+Layer 9: slot-ckpt (H) — пост-сверка                                       → T24 [x] → G10 ⏳
+Layer 10: docs-диаграммы (G)                                              → T26 [ ]
 ```

@@ -27,12 +27,13 @@
 | T09 | [x] | `37fe434` | A | G03 ⏳ | T21 | [x] | `62d6ec4` | G | G09 ⏳ |
 | T10 | [x] | `b887c0d` | E | G04 ⏳ | T22 | [x] | `3d7abc9` | G | G09 ⏳ |
 | T11 | [x] | `a54ea9b` | E | G04 ⏳ | T23 | [x] | `ea1c91c` | — | G00 закрыт |
-| T12 | [x] | `16c915e` | E | G04 ⏳ | **T24** | ⏳ [ ] | — | H | **G10** ⏳ |
+| T12 | [x] | `16c915e` | E | G04 ⏳ | **T24** | [x] | (этот) | H | **G10** ⏳ |
 | | | | | | G00–G02 | ✅/закрыт | | | **G10 [HUMAN]** ⏳ |
 | | | | | | T25 | [HUMAN] ⏳ | | | **G09 [HUMAN]** ⏳ финал |
+| | | | | | T26 | [ ] | — | G | — (docs) |
 
-**Единственная открытая [AGENT]-задача — T24 (Layer 9, slot-ckpt).** Гейты G03–G07, G09 —
-отложены HUMAN (D11: тесты позже, свой пайплайн); агент на них НЕ останавливается (RALPH-LOOP.md).
+**T24 (slot-ckpt) закрыт (код готов, G10 — HUMAN-сборка); единственная открытая [AGENT]-задача — T26 (диаграммы, docs).**
+Гейты G03–G07, G09 — отложены HUMAN (D11: тесты позже, свой пайплайн); агент на них НЕ останавливается (RALPH-LOOP.md).
 
 > Сверка планов 2026-11-29 (P1): errata E1–E12 и решения D1–D11 — в [CHANGELOG-sm70.md](CHANGELOG-sm70.md) §2/§5;
 > расхождения E1–E6, E8–E9, E11, E12 внесены в этот файл и docs_sm70-attn/PORTING-SM70.md.
@@ -259,7 +260,12 @@
 > T24 — единственная фича форка, которую НЕ переносили и НЕ исключали явно (slot-ckpt).
 > T25 — обсуждение компонентов, не перенесённых даже в форке (XQA / TurboQuant-FP8 / paged).
 
-- [ ] **T24 [AGENT]** — slot-ckpt: sidecar `<statefile>.ckpt` (CRC-32) поверх стокового save/restore
+- [x] **T24 [AGENT]** — slot-ckpt: sidecar `<statefile>.ckpt` (CRC-32) поверх стокового save/restore
+      ВЫПОЛНЕНО 2026-11-29 (код; G10 — HUMAN-сборка): перенос дословно из $SRC (форк e6ad13802),
+      адаптация v1.1.0: checkpoints = list<shared_ptr> (save-deref `ckpt->`, load → make_shared);
+      вариант (а) HUMAN: флаг `--slot-save-checkpoints` (common.h/arg.cpp, default 0 = выкл);
+      хуки: save — до save_slot_checkpoints, restore — после prompt.tokens (sidecar нет = сток).
+      Проверка PASS: grep-count 37 (≥25), LLCKPTV1 найден; diff с форком = только shared_ptr-строки.
       Аудит СНАЧАЛА (протокол): в стоке v1.1.0 ЕСТЬ context checkpoints в slot save/restore —
       inline-аппендикс В ФАЙЛЕ состояния: SLOT_CKPT_MAGIC "SCKP" (server-context.cpp:2767-2768),
       save_slot_checkpoints :2804 / load_slot_checkpoints :2840, проводка :3227/:3304-3305,
@@ -277,6 +283,14 @@
       (3) env-гейта НЕТ (в форке нет); CRC-таблица — thread-safe static, ноль стоимости без save.
       проверка: `grep -c "slot_ckpt\|SLOT_CKPT" tools/server/server-context.cpp` ≥ 25;
       `grep -n "LLCKPTV1" tools/server/server-context.cpp` найдено. Компиляция — на HUMAN-сборке (G10).
+- [ ] **T26 [AGENT]** — диаграммы связей (запрос HUMAN 2026-11-29): 2 mermaid-файла в docs/
+      (1) `docs/sm70-diagram-stock-vs-port.md` — 2 диаграммы: (a) стоковый v1.1.0 (все LLAMA_SM70_* off —
+          бит-в-бит сток) и (b) порт с env-gated sm70-ветками: server → speculative → llama-context →
+          kv-cache → ggml-cuda (fattn/convert/mul_mat/GDN/allreduce) + slot save/restore (SCKP + sidecar);
+      (2) `docs/sm70-diagram-blocks-tasks-files.md` — диаграмма блоков A–H ↔ задачи T01–T25 ↔ файлы ↔
+          гейты G00–G10 (с ключевыми env по блокам);
+      проверка: `test -f docs/sm70-diagram-stock-vs-port.md && test -f docs/sm70-diagram-blocks-tasks-files.md`
+      + `grep -c 'mermaid'` в каждом ≥ 1 (в первом ≥ 2)
 - [ ] **G10 [HUMAN]** — 🔨 СБОРКА + slot-ckpt-гейт
       сервер с `--slot-save-path`: сохранить слот (с чекапоинтами) → `<file>` + `<file>.ckpt`
       (SRV_INF "saved N context checkpoint(s)"); рестарт сервера → restore: чекапоинты восстановлены

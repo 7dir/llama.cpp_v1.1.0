@@ -6,7 +6,7 @@
 > задачи — [SPEC-sm70.md](SPEC-sm70.md) · цикл агента — [RALPH-LOOP.md](RALPH-LOOP.md) ·
 > процесс (датированные записи, ложный PASS G06, итерации B01) — [JOURNAL-sm70.md](JOURNAL-sm70.md) (архив).
 >
-> **Статус (2026-11-29)**: код T01–T23 закрыт (T18 SKIPPED по аудиту), открыта T24 (slot-ckpt);
+> **Статус (2026-11-29)**: код T01–T24 закрыт (T18 SKIPPED по аудиту); открыта T26 (диаграммы, docs);
 > ручные гейты G03–G07, G09, G10 — за HUMAN (D11: тесты позже). Все пути env-gated:
 > `LLAMA_SM70_D256=0` → бит-в-бит сток (A/B в G02).
 
@@ -46,6 +46,7 @@
 | `ea1c91c` | T23 — удаление baseline/ | − `baseline/` (7 файлов: README, prompts/{make_prompts.sh, prompt_{554,22k,174k}.txt}, 1gpu/, tp2/); `verify/gdn_chunk_ab.sh` (промпт → обязательный аргумент) |
 | `df2a850` | сверка с внешним 4-блочным планом | + `CHANGELOG-sm70.md`; SPEC: Layer 9 (T24/G10/T25); решения D9–D11 |
 | (этот) | D12 — реорганизация доков | + `ARCHITECTURE-sm70.md`, `BLOCKS-sm70.md`, `RALPH-LOOP.md`; `docs_sm70-attn/TODO-SM70.md` → `SPEC-sm70.md` (сводка статусов); − `docs_sm70-attn/PROMPT-sm70.md` (в RALPH-LOOP); ссылки обновлены |
+| (этот) | T24 — slot-ckpt sidecar (CRC-32) | `tools/server/server-context.cpp` (+328: slot_ckpt_* + 2 хука; форк `e6ad13802`, адаптация: checkpoints = list<shared_ptr>), `common/common.h` (+1: n_slot_save_checkpoints), `common/arg.cpp` (+10: `--slot-save-checkpoints`) |
 
 **Вспомогательные коммиты G06 A/B** (скрипт `verify/gdn_chunk_ab.sh`): `0ca9dcc`, `b27876b`,
 `6f8c9ed`, `8e1b3ec`, `35d88af` (ловля ложного PASS: REPL→TTY → `llama-completion` + guard `[ -s ]`).
@@ -71,7 +72,7 @@
 | `627961dc0` / `597028032` / `4463259d1` / `17cc119fc` | P2P AR: окно 176 MiB / 80 блоков / staging / threadfence | `allreduce-p2p.cu` |
 | `968e69a6d` | P2P-проводка в ggml-cuda.cu | `ggml-cuda.cu` (T20a) |
 | `76d71f7cc` + `da38b1363` | step profiler P0 + per-subgraph split | `ggml-step-prof.h`, `ggml-cuda/step-prof.h`, meta/cuda |
-| `e6ad13802` | slot-ckpt sidecar (CRC-32) — **T24** | `server-context.cpp` (в работе) |
+| `e6ad13802` | slot-ckpt sidecar (CRC-32) — **T24 [x]** | `server-context.cpp` (+328, адаптация shared_ptr), `common.h`/`arg.cpp` (флаг) |
 | `033df86b6` (#26004, upstream) | preserve checkpoints across save/restore | в стоке v1.1.0 учтён |
 
 ---
