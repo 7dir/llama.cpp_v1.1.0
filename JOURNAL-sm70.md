@@ -552,3 +552,26 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - .gitignore: + verify/gdn_ab/ + a.out (a.out от HUMAN-nvcc в корне DST, untracked).
 - G06 = 2/3 критерия PASS (сборка + bit-exact); A/B — на HUMAN. Далее после [x] G06: T17 [AGENT].
 - Тронуто: verify/gdn_chunk_ab.sh (новый), .gitignore (+3 строк), этот журнал, TODO-SM70.md (G06-прим.).
+
+## 2026-11-29 | G06 (A/B) | ПЕРВЫЙ прогон = ЛОЖНЫЙ PASS (пустые .txt); фикс скрипта; повторка — HUMAN
+- Первый прогон HUMAN (11:54–55; скрипт в его правке 8e1b3ec: CUDA_VISIBLE_DEVICES=0,1 + sm70-env
+  D256=0 («TODO remove debug»), DECODE=1, DEC_Q4=1, D256_DEBUG=1, NCCL_DEBUG=DEBUG, P2P=1,
+  SKINNY=1; version-проверка закомментирована): терминал показал полный прогон (build b53-6ac0c58
+  = порт; prefill ON 1248.2 / OFF 1298.4 t/s, generation 24.9/24.8 t/s), скрипт напечатал PASS.
+  НО: gdn_on.txt и gdn_off.txt = **0 байт** (md5 пустого d41d8cd98f00b204e9800998ecf8427e у обоих)
+  → **diff двух пустых файлов = ЛОЖНЫЙ PASS; результат A/B НЕ засчитывается** (перformance-числа
+  из терминала — справочно: ON prefill ~4% ниже OFF, unlocked clocks; у форка на locked +1.9..3.4%).
+- ROOT CAUSE: llama-cli в интерактивном режиме (stdin=TTY, REPL) пишет баннер и генерацию ПРЯМО в
+  TTY, минуя redirect stdout/stderr. В .err (886KB) — только C-level fprintf(stderr): 800 строк
+  [sm70-d256] ph#N REJECT: env disabled (D256_DEBUG=1 при D256=0, штатно).
+- Режим прогона: в .err НЕТ NCCL-/offloaded/split-строк (NCCL_DEBUG=DEBUG строк не дал) →
+  tensor-режим НЕ активен (без split-флага дефолт llama.cpp — layer-расклад по 2 GPU). B01-сигнала
+  нет (краш B01 — только tensor-режим) — совпадает с историей, новое не добавляет.
+- ФИКС скрипта (коммит ниже, keys/exports HUMAN не тронуты): llama-cli → **llama-completion**
+  (one-shot: текст → stdout → .txt; баннер/perf → stderr; флаги -f/-n/-c/--temp/-ngl/-ctk/-ctv/
+  --no-display-prompt сверены по --help порта) + guard `[ -s .txt ] || FAIL` после каждого прогона
+  (пустой вывод = FAIL, не PASS — защита от класса ложного PASS).
+- ПОВТОРКА (HUMAN, одна команда): `bash verify/gdn_chunk_ab.sh` → .txt теперь не пустые (guard),
+  diff пуст = ИСТИННЫЙ PASS G06 A/B. После PASS: [x] G06 (руками HUMAN или по его явному запросу)
+  → цикл подхватывает T17 [AGENT].
+- Тронуто: verify/gdn_chunk_ab.sh (+10/−2: binary-смена + guard + шапка), этот журнал.

@@ -20,6 +20,12 @@
 #     у каждого в своём скрипте запуска своя переменная LLAMACPP — конфликта
 #     имён нет, см. журнал 2026-11-29, G06 3/3.)
 #
+# ⚠️ llama-completion (не llama-cli): llama-cli в интерактивном режиме (stdin=TTY)
+#    пишет баннер и генерацию ПРЯМО в TTY, минуя redirect stdout/stderr → .txt = 0 байт
+#    → diff двух пустых файлов = ЛОЖНЫЙ PASS (поймано 2026-11-29, первый прогон HUMAN —
+#    см. журнал G06). llama-completion = one-shot: текст → stdout (записывается в .txt),
+#    баннер/perf → stderr (.err).
+#
 # Запуск:  bash verify/gdn_chunk_ab.sh [prompt_file] [n_predict] [ctx_size]
 # Дефолт:  baseline/prompts/prompt_22k.txt  128  32768
 #          (ctx < 30k — выше нет run-to-run determinism; 22k+128 ≈ 22.3k < 30k)
@@ -79,10 +85,12 @@ common=(-m "$M" -f "$PROMPT" -n "$N" -c "$C" --temp 0 -ngl 99
         --cache-type-k q4_0 --cache-type-v q4_0 --no-display-prompt)
 
 echo "== ON : дефолт, chunked GDN (LLAMA_SM70_GDN_CHUNK не задан / =1)"
-"$DST/build/bin/llama-cli" "${common[@]}" > "$OUTDIR/gdn_on.txt"  2> "$OUTDIR/gdn_on.err"
+"$DST/build/bin/llama-completion" "${common[@]}" > "$OUTDIR/gdn_on.txt"  2> "$OUTDIR/gdn_on.err"
+[ -s "$OUTDIR/gdn_on.txt" ] || { echo "FAIL: gdn_on.txt пуст — вывод не записался (см. журнал G06)"; exit 1; }
 
 echo "== OFF: LLAMA_SM70_GDN_CHUNK=0, сток-рекуррент"
-LLAMA_SM70_GDN_CHUNK=0 "$DST/build/bin/llama-cli" "${common[@]}" > "$OUTDIR/gdn_off.txt" 2> "$OUTDIR/gdn_off.err"
+LLAMA_SM70_GDN_CHUNK=0 "$DST/build/bin/llama-completion" "${common[@]}" > "$OUTDIR/gdn_off.txt" 2> "$OUTDIR/gdn_off.err"
+[ -s "$OUTDIR/gdn_off.txt" ] || { echo "FAIL: gdn_off.txt пуст — вывод не записался (см. журнал G06)"; exit 1; }
 
 echo "== diff (ожидаемо пусто)"
 if diff -u "$OUTDIR/gdn_on.txt" "$OUTDIR/gdn_off.txt" > "$OUTDIR/gdn_ab.diff"; then
