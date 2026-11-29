@@ -215,7 +215,7 @@
       bench/shot_chart.bat), tools/sm70gui
       проверка: `ls verify/sm70_verify.cu verify/sm70_verify_maskmd.cu verify/run.sh verify/kvu_gate.py verify/mtmd_vision_check.py`
       + `ls docs/sm70-*.md | wc -l` → 6 + `test -f README-sm70.md` + `bash -n verify/run.sh`
-- [ ] **T22 [AGENT]** — адаптация verify под Linux/новый build (скоуп урезан HUMAN 2026-11-29)
+- [x] **T22 [AGENT]** — адаптация verify под Linux/новый build (скоуп урезан HUMAN 2026-11-29)
       пути в kvu_gate.py: llama-server.exe → $DST/build/bin/llama-server (WSL2-пути убрать);
       md5-guard run.sh — сверить с ядром DST (сейчас совпадает: 38ffd5fd…; re-pin, только если ядро правилось);
       bash-обёртки для .ps1 — НЕ делаем (HUMAN: на будущее, проверяет руками)

@@ -775,3 +775,13 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Проверка PASS: ls 5 verify-файлов ок; `ls docs/sm70-*.md | wc -l` = 6; `test -f README-sm70.md`;
   `bash -n verify/run.sh` ок; md5-guard run.sh совпадает с ядром DST (38ffd5fd…, сверено ранее).
 - Тронуто: verify/ (5 новых), docs/sm70-*.md (6 новых), README-sm70.md (новый, 13 правок), TODO-SM70.md (T21 [x]), этот журнал.
+
+## 2026-11-29 | T22 [AGENT] | адаптация verify под Linux/новый build — PASS (1 строка + сверка guard)
+- kvu_gate.py: единственный Windows-путь — BIN L46 `build/bin/llama-server.exe` →
+  `build/bin/llama-server` (+ комментарий-пометка порта T22). ROOT выводится из расположения
+  скрипта (verify/..) — для $DST = корень репо, build/ — порт-сборка G08. Других .exe/WSL-путей нет.
+- md5-guard run.sh: expect=38ffd5fd527f4910d7911194d5462674 = md5 fattn-sm70-d256-kernel.cu DST
+  (CRLF-нормализованный) — совпадает, RE-PIN НЕ НУЖЕН (ядро не правилось с T01).
+- Проверка PASS: `grep -n "\.exe" verify/kvu_gate.py` пусто; `bash -n verify/run.sh` ок;
+  py_compile kvu_gate.py ок (синтаксис). Обёртки .ps1 — НЕ делаются (решение HUMAN).
+- Тронуто: verify/kvu_gate.py (+2/−1), TODO-SM70.md (T22 [x]), этот журнал.

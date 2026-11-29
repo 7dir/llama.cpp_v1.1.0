@@ -43,7 +43,8 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BIN = os.path.join(ROOT, "build", "bin", "llama-server.exe")
+# Linux tree: build/bin/llama-server (port from the Windows fork path, T22)
+BIN = os.path.join(ROOT, "build", "bin", "llama-server")
 
 FILLER = (
     "The unified key-value pool lets several conversations share one buffer. "
