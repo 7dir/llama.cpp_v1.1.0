@@ -186,7 +186,7 @@
       (5) P2P-попытка в начале `ggml_backend_cuda_comm_allreduce_tensor` (до `try_allreduce`):
       `if (comm_ctx->p2p_ar && ggml_cuda_p2p_ar_allreduce(...)) return true;`
       проверка: `grep -c "p2p_ar" ggml/src/ggml-cuda/ggml-cuda.cu` ≥ 4; `grep -n "allreduce-p2p.cuh" ggml/src/ggml-cuda/ggml-cuda.cu` найдено
-- [ ] **G08 [HUMAN]** — 🔨 СБОРКА + TP2-гейт
+- [x] **G08 [HUMAN]** — 🔨 СБОРКА + TP2-гейт (2026-11-29: `cmake -B build`, tensor `-sm tensor -fit off` OK, log в коммите 1157b76)
       2×V100 `-sm tensor -fit off`: prefill 22k в пределах шума от AR-skipped;
       end-to-end с draft-mtp; референс форка 1558–1612 t/s (перемерить на Linux)
 

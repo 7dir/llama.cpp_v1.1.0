@@ -692,3 +692,17 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   (NCCL на Linux / internal). Для Qwen-27B TP2 allreduce ≈20KB/сообщение → NCCL-ядра в рантайме
   не запускаются (ncclCommInitAll на старте безвреден — B01 крашит на первом запуске ядра, не на init).
 - Тронуто: ggml-cuda.cu (+16), TODO-SM70.md (T20a), этот журнал.
+
+## 2026-11-29 | G08 [HUMAN] PASS | сборка + TP2-гейт — Layer 7 закрыт
+- HUMAN: сборка `cmake -B build`; тензорный режим `-sm tensor -fit off` (2×V100, Qwen3.8-27B UD-Q4_K_XL,
+  MTP draft, q4_0 KV, ctx 32k) — отработал отлично, чистый exit status 0 (RUN_tensor_LAST_log.txt,
+  закоммичен HUMAN: 1157b76). 2026-11-29 14:48.
+- Цифры: prefill 25.1k / 20.27 s = 1239 t/s в среднем (начальные окна ~1335); decode tg 58–80 t/s
+  (tg_3s до 93); draft-mtp acceptance 0.524, mean len 2.57. NCCL «named symbol not found» НЕ повторилось —
+  все allreduce пошли нативным P2P-путём (T20a, 968e69a6d); ncclCommInitAll на старте безвреден (B01).
+- Наблюдения (НЕ задачи — для следующего диалога): (1) FA over K/V rows авто-выключился в tensor-режиме
+  (layers 3/64 → Meta(), v1.1.0-ограничение) — см70 D256-ядро decode при этом работало
+  ([sm70-d256-dec dbg] в логе); (2) референс форка prefill 1558–1612 t/s против замеренных 1239–1336 t/s
+  (сравнить при равных условиях: здесь FA выключен); (3) G00 baseline всё ещё не сохранён — стоковая сборка
+  для сравнения нужна до пересборок (RUN_TENSOR_0 делает rm -rf build-sm70).
+- Тронуто: TODO-SM70.md (G08 [x]), BLOCKED.md (B01 → RESOLVED), этот журнал.

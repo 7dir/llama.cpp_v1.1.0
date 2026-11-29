@@ -4,7 +4,7 @@
 > Статусы: [OPEN] / [WIP] / [DONE]. Порт-цикл останавливается здесь, только если запись
 > напрямую блокирует следующую [AGENT]-задачу (см. NEW-WINDOW-PROMPT.md).
 
-## B01 [OPEN] tensor (TP2): NCCL-краш в allreduce — воспроизводится при LLAMA_SM70_D256=0
+## B01 [DONE] tensor (TP2): NCCL-краш в allreduce — РАЗРЕШЕНО 2026-11-29 (G08 PASS, нативный P2P-путь)
 
 - **Обнаружено**: 2026-11-29, G02 runtime (DST build 40 @ bda972e, preset `llama-models_tensor_x2.ini`,
   2×V100-SXM2-16GB NVLink, Qwen3.8-27B, `GGML_CUDA_P2P=1`).
@@ -68,3 +68,12 @@
      или сборка NCCL из исходников с CUDA 12.9 (sm_70 гарантированно).
   3. **ПОКА**: все TP2-тесты в layer-режиме (работает).
 - Статус [OPEN] без изменений: TP2-части G04/G08/G09 блокируются, пока нет пункта 1 или 2.
+
+### РАЗРЕШЕНИЕ 2026-11-29 (G08 PASS — пункт 1 выполнен)
+- HUMAN: сборка `cmake -B build`, тензорный режим `-sm tensor -fit off` (2×V100, Qwen3.8-27B,
+  MTP draft, q4_0 KV, ctx 32k) — **работает**, чистый exit status 0 (RUN_tensor_LAST_log.txt,
+  коммит 1157b76). Prefill ~1239–1335 t/s, decode tg 58–80 t/s, NCCL-краш не воспроизводится:
+  все allreduce пошли нативным P2P-путём (T20a, форк-коммит 968e69a6d; мелкие сообщения →
+  one-shot P2P, NCCL-ядра в рантайме не запускаются).
+- TP2-части G04/G08 разблокированы (G08 PASS); G09 (determinism/perf на TP2) — в новом диалоге.
+- Подробности: JOURNAL-sm70.md (запись G08).
