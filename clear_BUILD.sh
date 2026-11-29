@@ -1,6 +1,13 @@
 rm -rf build
 mkdir -p build
 
+export PATH=/usr/local/cuda/bin${PATH:+:${PATH}}
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+export CUDA_HOME=/usr/local/cuda
+
+export TORCH_CUDA_ARCH_LIST=7.0
+export CMAKE_CUDA_ARCHITECTURES=70
+
 cmake -B build \
   -DCMAKE_CUDA_FLAGS="-Wno-deprecated-gpu-targets" \
   -DCMAKE_CUDA_ARCHITECTURES="70-real" \

@@ -8,6 +8,12 @@ echo RUN_TENSOR_sm70-attn.sh
 
 set -euo pipefail
 
+export PATH=/usr/local/cuda/bin${PATH:+:${PATH}}
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+export CUDA_HOME=/usr/local/cuda
+
+export TORCH_CUDA_ARCH_LIST=7.0
+export CMAKE_CUDA_ARCHITECTURES=70
 
 LLAMACPP="/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin"
 export PATH="$PATH:$LLAMACPP"

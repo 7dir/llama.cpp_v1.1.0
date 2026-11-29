@@ -1,0 +1,263 @@
+./RUN_TENSOR_2_SERVER_8080_tensor_DEV.sh
+RUN_TENSOR_sm70-attn.sh
+warn: LLAMA_ARG_MODELS_MAX environment variable is set, but will be overwritten by command line argument --models-max
+0.00.002.473 I srv  llama_server: initializing ...
+0.00.302.803 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.302.809 I srv  server_run_r: starting server in router mode. models will be automatically loaded on-demand
+0.00.405.279 I srv    operator(): Available models (1):
+0.00.405.284 I srv    operator():   [    preset] Qwen3.8-27B
+0.00.405.406 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.405.416 W srv  server_setup: security: router mode enabled - do not expose to untrusted environments
+0.00.411.029 I srv  server_on_li: listening on http://0.0.0.0:8080
+0.07.280.955 I srv          load: spawning server instance with name=Qwen3.8-27B on port 33967
+0.07.281.022 I srv          load: spawning server instance with args:
+0.07.281.023 I srv          load:   /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/llama-server
+0.07.281.024 I srv          load:   --host
+0.07.281.034 I srv          load:   127.0.0.1
+0.07.281.035 I srv          load:   --jinja
+0.07.281.035 I srv          load:   --log-colors
+0.07.281.035 I srv          load:   on
+0.07.281.036 I srv          load:   --metrics
+0.07.281.036 I srv          load:   --port
+0.07.281.036 I srv          load:   33967
+0.07.281.037 I srv          load:   --props
+0.07.281.037 I srv          load:   --model-draft
+0.07.281.038 I srv          load:   /home/user/models/unsloth/Qwen3.8-27B-GGUF/MTP/mtp-Qwen3.8-27B-Q4_0.gguf
+0.07.281.038 I srv          load:   --cache-type-k-draft
+0.07.281.038 I srv          load:   f16
+0.07.281.039 I srv          load:   --cache-type-v-draft
+0.07.281.039 I srv          load:   f16
+0.07.281.040 I srv          load:   --spec-type
+0.07.281.040 I srv          load:   draft-mtp
+0.07.281.040 I srv          load:   --alias
+0.07.281.041 I srv          load:   Qwen3.8-27B
+0.07.281.041 I srv          load:   --batch-size
+0.07.281.042 I srv          load:   512
+0.07.281.043 I srv          load:   --ctx-size
+0.07.281.044 I srv          load:   32768
+0.07.281.045 I srv          load:   --cache-type-k
+0.07.281.045 I srv          load:   q4_0
+0.07.281.080 I srv          load:   --cache-type-v
+0.07.281.082 I srv          load:   q4_0
+0.07.281.083 I srv          load:   --flash-attn
+0.07.281.083 I srv          load:   on
+0.07.281.083 I srv          load:   --fit
+0.07.281.084 I srv          load:   off
+0.07.281.084 I srv          load:   --kv-unified
+0.07.281.084 I srv          load:   --load-mode
+0.07.281.085 I srv          load:   mmap
+0.07.281.085 I srv          load:   --model
+0.07.281.085 I srv          load:   /home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
+0.07.281.086 I srv          load:   --n-gpu-layers
+0.07.281.086 I srv          load:   99
+0.07.281.087 I srv          load:   --parallel
+0.07.281.087 I srv          load:   1
+0.07.281.087 I srv          load:   --split-mode
+0.07.281.087 I srv          load:   tensor
+0.07.281.088 I srv          load:   --threads
+0.07.281.088 I srv          load:   6
+0.07.281.089 I srv          load:   --threads-batch
+0.07.281.089 I srv          load:   6
+0.07.281.089 I srv          load:   --tensor-split
+0.07.281.090 I srv          load:   1,1
+0.07.281.090 I srv          load:   --ubatch-size
+0.07.281.090 I srv          load:   512
+[33967] warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host
+[33967] warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port
+[33967] warn: LLAMA_ARG_THREADS environment variable is set, but will be overwritten by command line argument --threads
+[33967] 0.00.219.751 I srv  llama_server: initializing ...
+[33967] 0.00.219.770 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+[33967] 0.00.221.923 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+[33967] 0.00.228.228 I srv    load_model: loading model '/home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf'
+[33967] amd-server:1193470:1193470 [1] NCCL INFO ENV/Plugin: Could not find: libnccl-env.so
+[33967] amd-server:1193470:1193470 [1] NCCL INFO cudaDriverVersion 13000
+[33967] amd-server:1193470:1193470 [1] NCCL INFO Bootstrap: Using enp6s0:192.168.1.18<0>
+[33967] amd-server:1193470:1193470 [0] NCCL INFO NCCL version 2.32.6+cuda13.5
+[33967] amd-server:1193470:1193470 [0] NCCL INFO NCCL git version unknown unknown
+[33967] amd-server:1193470:1193556 [0] NCCL INFO Socket handshake magic 0x564ab9f2fc4b9d6c (built-in default)
+[33967] amd-server:1193470:1193557 [0] NCCL INFO NET/Plugin: Could not find: libnccl-net.so
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Could not open libibverbs.so
+[33967] amd-server:1193470:1193557 [0] NCCL INFO NET/IB : No device found.
+[33967] amd-server:1193470:1193557 [0] NCCL INFO NET/IB : Using [RO]; OOB enp6s0:192.168.1.18<0>
+[33967] 
+[33967] [2026-11-29 13:49:10] amd-server:1193470:1193557 [0] plugin/net.cc:229 (ncclNetPluginInit) NCCL ATTN Failed to initialize NET plugin IB
+[33967] amd-server:1193470:1193557 [0] NCCL INFO NET/Socket : Using [0]enp6s0:192.168.1.18<0> [1]br-c3317bec62ac:172.19.0.1<0>
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Initialized NET plugin Socket
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Assigned NET plugin Socket to comm
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Initialized NET plugin Socket
+[33967] amd-server:1193470:1193557 [0] NCCL INFO RMA/Plugin: Could not find: libnccl-rma.so
+[33967] amd-server:1193470:1193557 [0] NCCL INFO RMA/Plugin: Failed to initialize plugin 
+[33967] 
+[33967] [2026-11-29 13:49:10] amd-server:1193470:1193557 [0] transport/rma_socket.cc:32 (ncclRmaSocketProxyInit) NCCL WARN RMA/Socket : rma_socket requires GDRCopy; and GDR Copy is not available
+[33967] amd-server:1193470:1193557 [0] NCCL INFO RMA/Plugin: Failed to initialize plugin 
+[33967] amd-server:1193470:1193557 [0] NCCL INFO RMA/Plugin: Failed to initialize any plugin
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Assigned NET plugin Socket to comm
+[33967] amd-server:1193470:1193558 [1] NCCL INFO RMA/Plugin: Failed to initialize any plugin
+[33967] amd-server:1193470:1193557 [0] NCCL INFO GIN/Plugin: Could not find: libnccl-gin.so
+[33967] amd-server:1193470:1193557 [0] NCCL INFO GIN/Plugin: Failed to initialize any GIN plugin
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Using network Socket
+[33967] amd-server:1193470:1193558 [1] NCCL INFO GIN/Plugin: Failed to initialize any GIN plugin
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Using network Socket
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Loaded NVML from libnvidia-ml.so.1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO [Rank 0] ncclCommInitAll comm 0x5ff25c316dc0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 42000 commId 0x1f0a5a06751fcc6 - Init START
+[33967] amd-server:1193470:1193558 [1] NCCL INFO [Rank 1] ncclCommInitAll comm 0x5ff25cd92930 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 43000 commId 0x1f0a5a06751fcc6 - Init START
+[33967] amd-server:1193470:1193557 [0] NCCL INFO RAS client listening socket at 127.0.0.1<28028>
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Bootstrap timings total 0.001365 (create 0.000050, send 0.000218, recv 0.000280, ring 0.000086, delay 0.000001)
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Bootstrap timings total 0.001305 (create 0.000048, send 0.000164, recv 0.000482, ring 0.000057, delay 0.000000)
+[33967] amd-server:1193470:1193558 [1] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 1 is empty, ignoring. (GPU affinity =  ; CPU affinity = 0-23).
+[33967] amd-server:1193470:1193558 [1] NCCL INFO NVLS multicast support is not available on dev 1, transport disabled, symmetric multimem disabled
+[33967] amd-server:1193470:1193557 [0] NCCL INFO ncclTopoGetCpuAffinity: Affinity for GPU 0 is empty, ignoring. (GPU affinity =  ; CPU affinity = 0-23).
+[33967] amd-server:1193470:1193557 [0] NCCL INFO NVLS multicast support is not available on dev 0, transport disabled, symmetric multimem disabled
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Rank 1: 2 Net devices
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Rank 1: 0 CollNet devices
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Rank 0: 2 Net devices
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Rank 0: 0 CollNet devices
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Local Net device counts across ranks: min 2 max 2
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Local CollNet device counts across ranks: min 0 max 0
+[33967] amd-server:1193470:1193557 [0] NCCL INFO comm 0x5ff25c316dc0 rank 0 nRanks 2 nNodes 1 localRanks 2 localRank 0 MNNVL 0
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 00/12 : 0 1
+[33967] amd-server:1193470:1193558 [1] NCCL INFO comm 0x5ff25cd92930 rank 1 nRanks 2 nNodes 1 localRanks 2 localRank 1 MNNVL 0
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 01/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 02/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 03/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 04/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 05/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 06/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 07/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 08/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 09/12 : 0 1
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Trees [0] -1/-1/-1->1->0 [1] -1/-1/-1->1->0 [2] -1/-1/-1->1->0 [3] 0/-1/-1->1->-1 [4] 0/-1/-1->1->-1 [5] 0/-1/-1->1->-1 [6] -1/-1/-1->1->0 [7] -1/-1/-1->1->0 [8] -1/-1/-1->1->0 [9] 0/-1/-1->1->-1 [10] 0/-1/-1->1->-1 [11] 0/-1/-1->1->-1
+[33967] amd-server:1193470:1193558 [1] NCCL INFO P2P Chunksize set to 524288
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Simple Buffer Size set to 4194304
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 10/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Channel 11/12 : 0 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Trees [0] 1/-1/-1->0->-1 [1] 1/-1/-1->0->-1 [2] 1/-1/-1->0->-1 [3] -1/-1/-1->0->1 [4] -1/-1/-1->0->1 [5] -1/-1/-1->0->1 [6] 1/-1/-1->0->-1 [7] 1/-1/-1->0->-1 [8] 1/-1/-1->0->-1 [9] -1/-1/-1->0->1 [10] -1/-1/-1->0->1 [11] -1/-1/-1->0->1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO P2P Chunksize set to 524288
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Simple Buffer Size set to 4194304
+[33967] amd-server:1193470:1193558 [1] NCCL INFO PROFILER/Plugin: Could not find: libnccl-profiler.so
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Check P2P Type isAllDirectP2p 1 directMode 1 isAllCudaP2p 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Check P2P Type isAllDirectP2p 1 directMode 1 isAllCudaP2p 1
+[33967] amd-server:1193470:1193560 [0] NCCL INFO [Proxy Service] Device 1 CPU core 1
+[33967] amd-server:1193470:1193561 [0] NCCL INFO [Proxy Service] Device 0 CPU core 3
+[33967] amd-server:1193470:1193560 [1] NCCL INFO proxy listening socket at 192.168.1.18<51857>
+[33967] amd-server:1193470:1193561 [0] NCCL INFO proxy listening socket at 192.168.1.18<59519>
+[33967] amd-server:1193470:1193562 [0] NCCL INFO [Proxy Service UDS] Device 1 CPU core 1
+[33967] amd-server:1193470:1193563 [0] NCCL INFO [Proxy Service UDS] Device 0 CPU core 4
+[33967] amd-server:1193470:1193558 [1] NCCL INFO TUNER/Plugin: Could not find: libnccl-tuner.so
+[33967] amd-server:1193470:1193558 [1] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+[33967] amd-server:1193470:1193558 [1] NCCL INFO 12 coll channels, 12 collnet channels, 0 nvls channels, 16 p2p channels, 16 p2p channels per peer
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Rank 1 RMA strides: baseStride 0 userCtxStride 1 defaultUserStride 1 networkRmaSupport 0 (crossNic 1 contiguousRanksPerHost 2 numRmaCtx 1)
+[33967] amd-server:1193470:1193558 [1] NCCL INFO symmetricSupport 1, cuMemEnable 1, globalGinSupport 0, cuMemGdrSupport 1, contiguousRanksPerHost 2, crossNicSupport 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO threadThresholds 8/8/64 | 16/8/64 | 512 | 512
+[33967] amd-server:1193470:1193557 [0] NCCL INFO 12 coll channels, 12 collnet channels, 0 nvls channels, 16 p2p channels, 16 p2p channels per peer
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Rank 0 RMA strides: baseStride 0 userCtxStride 1 defaultUserStride 1 networkRmaSupport 0 (crossNic 1 contiguousRanksPerHost 2 numRmaCtx 1)
+[33967] amd-server:1193470:1193557 [0] NCCL INFO symmetricSupport 1, cuMemEnable 1, globalGinSupport 0, cuMemGdrSupport 1, contiguousRanksPerHost 2, crossNicSupport 1
+[33967] amd-server:1193470:1193557 [0] NCCL INFO CC Off, workFifoBytes 1048576
+[33967] amd-server:1193470:1193558 [1] NCCL INFO ncclCommInitAll comm 0x5ff25cd92930 rank 1 nranks 2 cudaDev 1 nvmlDev 1 busId 43000 commId 0x1f0a5a06751fcc0.06.222.632 W resolve_fused_ops: layer 3 is assigned to device Meta() but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
+[33967] 0.06.222.656 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
+[33967] 0.06.314.051 I cmn          init: llama threadpool init, n_threads = 6
+[33967] 6 - Init COMPLETE
+[33967] amd-server:1193470:1193558 [1] NCCL INFO Init timings - ncclCommInitAll: rank 1 nranks 2 total 0.09 (kernels 0.02, alloc 0.03, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.02, rest 0.01)
+[33967] amd-server:1193470:1193557 [0] NCCL INFO ncclCommInitAll comm 0x5ff25c316dc0 rank 0 nranks 2 cudaDev 0 nvmlDev 0 busId 42000 commId 0x1f0a5a06751fcc6 - Init COMPLETE
+[33967] amd-server:1193470:1193557 [0] NCCL INFO Init timings - ncclCommInitAll: rank 0 nranks 2 total 0.09 (kernels 0.02, alloc 0.03, bootstrap 0.00, allgathers 0.00, topo 0.01, graphs 0.00, connections 0.02, rest 0.01)
+[33967] amd-server:1193470:1193470 [1] NCCL INFO Symmetric VA size=16GB
+[33967] amd-server:1193470:1193470 [0] NCCL INFO Symmetric VA size=16GB
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 00/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 00/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 01/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 01/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 02/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 02/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 03/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 03/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 04/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 04/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 05/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 05/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 06/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 06/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 07/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 07/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 08/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 08/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 09/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 09/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 10/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 10/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Channel 11/0 : 1[1] -> 0[0] via P2P/direct pointer
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Channel 11/0 : 0[0] -> 1[1] via P2P/direct pointer
+[33967] amd-server:1193470:1193564 [1] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+[33967] amd-server:1193470:1193565 [0] NCCL INFO Connected all rings, use ring PXN 0 GDR 1
+[33967] 
+[33967] [2026-11-29 13:49:11] amd-server:1193470:1193470 [1] enqueue/enqueue.cc:1970 (ncclLaunchKernel) NCCL WARN Cuda failure 'named symbol not found'
+[33967] amd-server:1193470:1193470 [1] NCCL INFO group.cc:482 (doLaunches) -> 1
+[33967] amd-server:1193470:1193470 [1] NCCL INFO group.cc:886 (groupLaunchLegacy) -> 1
+[33967] amd-server:1193470:1193470 [1] NCCL INFO group.cc:1152 (ncclGroupEndInternal) -> 1
+[33967] amd-server:1193470:1193470 [1] NCCL INFO group.cc:178 (ncclGroupEnd) -> 1
+[33967] /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/ggml/src/ggml-cuda/ggml-cuda.cu:122: CUDA error
+[33967] 0.06.527.828 E CUDA error: unhandled cuda error (run with NCCL_DEBUG=INFO for details)
+[33967] 0.06.527.835 E   current device: 1, in function ggml_backend_cuda_comm_allreduce_nccl at /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/ggml/src/ggml-cuda/ggml-cuda.cu:1446
+[33967] 0.06.527.836 E   ncclGroupEnd()
+[33967] [New LWP 1193563]
+[33967] [New LWP 1193562]
+[33967] [New LWP 1193561]
+[33967] [New LWP 1193560]
+[33967] [New LWP 1193559]
+[33967] [New LWP 1193514]
+[33967] [New LWP 1193513]
+[33967] [New LWP 1193512]
+[33967] [New LWP 1193511]
+[33967] [New LWP 1193510]
+[33967] [New LWP 1193509]
+[33967] [New LWP 1193508]
+[33967] [New LWP 1193507]
+[33967] [New LWP 1193506]
+[33967] [New LWP 1193505]
+[33967] [New LWP 1193504]
+[33967] [New LWP 1193503]
+[33967] [New LWP 1193502]
+[33967] [New LWP 1193501]
+[33967] [New LWP 1193500]
+[33967] [New LWP 1193499]
+[33967] [New LWP 1193498]
+[33967] [New LWP 1193497]
+[33967] [New LWP 1193496]
+[33967] [New LWP 1193495]
+[33967] [New LWP 1193494]
+[33967] [New LWP 1193493]
+[33967] [New LWP 1193492]
+[33967] [New LWP 1193491]
+[33967] [New LWP 1193490]
+[33967] [New LWP 1193489]
+[33967] [New LWP 1193488]
+[33967] [New LWP 1193487]
+[33967] [New LWP 1193486]
+[33967] [Thread debugging using libthread_db enabled]
+[33967] Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[33967] 0x00007b8e225108d3 in __GI___wait4 (pid=1193566, stat_loc=0x0, options=0, usage=0x0) at ../sysdeps/unix/sysv/linux/wait4.c:30
+[33967] warning: 30	../sysdeps/unix/sysv/linux/wait4.c: Нет такого файла или каталога
+[33967] #0  0x00007b8e225108d3 in __GI___wait4 (pid=1193566, stat_loc=0x0, options=0, usage=0x0) at ../sysdeps/unix/sysv/linux/wait4.c:30
+[33967] 30	in ../sysdeps/unix/sysv/linux/wait4.c
+[33967] #1  0x00007b8e23360113 in ggml_print_backtrace () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-base.so.1
+[33967] #2  0x00007b8e233602bb in ggml_abort () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-base.so.1
+[33967] #3  0x00007b8e1d75db37 in ggml_cuda_error(char const*, char const*, char const*, int, char const*) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-cuda.so.1
+[33967] #4  0x00007b8e1d76966a in ggml_backend_cuda_comm_allreduce_nccl(ggml_backend_cuda_comm_context*, ggml_tensor**) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-cuda.so.1
+[33967] #5  0x00007b8e2339a345 in ggml_backend_meta_graph_compute(ggml_backend*, ggml_cgraph*) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-base.so.1
+[33967] #6  0x00007b8e2338049a in ggml_backend_sched_graph_compute_async () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libggml-base.so.1
+[33967] #7  0x00007b8e2169decc in llama_context::graph_compute(ggml_cgraph*, bool) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama.so.1
+[33967] #8  0x00007b8e216a15ad in llama_context::process_ubatch(llama_ubatch const&, llm_graph_type, llama_memory_context_i*, ggml_status&) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama.so.1
+[33967] #9  0x00007b8e216abca6 in llama_context::decode(llama_batch_ext const&) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama.so.1
+[33967] #10 0x00007b8e220b0b81 in common_init_from_params(common_params&, bool) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama-common.so.1
+[33967] #11 0x00007b8e22df75d0 in server_context_impl::load_model(common_params&) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama-server-impl.so
+[33967] #12 0x00007b8e22d0d4c4 in server_run(common_params&, int, char**, server_role&, server_run_opts const&) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama-server-impl.so
+[33967] #13 0x00007b8e22d0e920 in llama_server(int, char**) () from /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/build/bin/libllama-server-impl.so
+[33967] #14 0x00007b8e2242a1ca in __libc_start_call_main (main=main@entry=0x5ff231eac2d0 <main>, argc=argc@entry=51, argv=argv@entry=0x7ffcbebc2bb8) at ../sysdeps/nptl/libc_start_call_main.h:58
+[33967] warning: 58	../sysdeps/nptl/libc_start_call_main.h: Нет такого файла или каталога
+[33967] #15 0x00007b8e2242a28b in __libc_start_main_impl (main=0x5ff231eac2d0 <main>, argc=51, argv=0x7ffcbebc2bb8, init=<optimized out>, fini=<optimized out>, rtld_fini=<optimized out>, stack_end=0x7ffcbebc2ba8) at ../csu/libc-start.c:360
+[33967] warning: 360	../csu/libc-start.c: Нет такого файла или каталога
+[33967] #16 0x00005ff231eac305 in _start ()
+[33967] [Inferior 1 (process 1193470) detached]
+^C0.21.573.824 I srv    operator(): operator(): cleaning up before exit...
+0.21.574.032 I srv    unload_all: stopping model instance name=Qwen3.8-27B
+^CReceived second interrupt, terminating immediately.
+0.21.817.965 I srv           run: instance name=Qwen3.8-27B exited with status 1
