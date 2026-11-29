@@ -132,6 +132,11 @@
       проверка: `grep -c "sm70" ggml/src/ggml-cuda/gated_delta_net.cu` ≥ 4
 - [ ] **G06 [HUMAN]** — 🔨 СБОРКА + GDN-гейт
       verify/sm70_gdn_prologue_bitexact.cu → 0/16384 differ; GDN-модель: токены CHUNK=1 == =0
+      примечания (2026-11-29): СБОРКА PASS @6ac0c58 (порт-запускалка: 1.1.0-dev build 53, commit 6ac0c58;
+      ⚠️ запускать ТОЛЬКО с LD_LIBRARY_PATH=$DST/build/bin — иначе в LD_LIBRARY_PATH лежит сборка форка
+      и тихо гоняется GDN форка). Bit-exact: nvcc-error uint32_t → фикс #include <cstdint>; агент-прогон
+      0/16384 PASS (бинарник = a.out!). GDN A/B: что/зачем/команды — журнал 2026-11-29 (модель qwen35 =
+      GDN-модель, prompt_22k, greedy, ctx<30k). G06 → T17.
 
 ## Layer 6 — spec-decode fix
 - [ ] **T17 [AGENT]** — аудит апстрима (сначала проверить!)

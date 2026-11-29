@@ -466,3 +466,48 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   (try_gdn_cache_fusion, gdn-chunk-sm70 API, pool_alloc common.cuh:1338); сборку НЕ запускал (G06 — HUMAN).
 - Тронуто: ggml/src/ggml-cuda/{gated_delta_net.cu(+218),gated_delta_net.cuh(+18),ggml-cuda.cu(+216)};
   этот журнал + TODO-SM70.md ([x] T16).
+
+## 2026-11-29 | G06 (2/3, HUMAN) | СБОРКА порта PASS; bit-exact PASS после фикса; A/B — расписано
+- СБОРКА (HUMAN, 10:59–11:00): порт СКОМПИЛИРОВАЛСЯ — build/ggml/src/ggml-cuda/.../gated_delta_net.cu.o,
+  ggml-cuda.cu.o, gdn-chunk-sm70 свежие; весь .so.1-ряд свежий (libggml-cuda.so.1.1.1 63MB, libllama.so.1.1.0).
+  Верификация ПОРТ-запускалки агентом: `LD_LIBRARY_PATH=$DST/build/bin ./build/bin/llama-cli --version`
+  → **version: 1.1.0-dev (build 53, commit 6ac0c58)** ✓ (T16 на месте).
+- ⚠️ ЛОВУШКА ВЕРСИЙ (root cause, ВАЖНО ДЛЯ ВСЕХ ПРОГОНОВ): голой `./build/bin/llama-cli --version`
+  (без LD_LIBRARY_PATH) печатает ВЕРСИЮ ФОРКА: 0.7.0-dev (build 12165, commit 4b15170be — старый
+  коммит форка; в DST отсутствует). Причина: в окружении пользователя
+  LD_LIBRARY_PATH=...:/home/user/.../7dir__sm70-attn.git/build-sm70/bin (сборка ФОРКА);
+  LD_LIBRARY_PATH приоритетнее RUNPATH ($ORIGIN) запускалки → грузятся libllama-cli-impl.so и
+  libllama.so.0 ИЗ ФОРКА (soname .0-ряд против .1 у порта). Вывод: **ЛЮБЫЙ прогон (A/B,
+  G05-runtime, сервер) — только с `LD_LIBRARY_PATH=$DST/build/bin`**, иначе тихо гоняется GDN форка.
+- BIT-EXACT: прогон HUMAN → nvcc error `uint32_t` (verify/sm70_gdn_prologue_bitexact.cu:73) — в файле
+  не было `#include <cstdint>` (в форке тащилось косвенно). ФИКС: include добавлен, закоммичен.
+  Агент пересобрал (nvcc -O2 -std=c++17 -arch=sm_70; warning про sm_70 deprecation — штатный) и
+  прогнал на V100: **BIT-EXACT: 0/16384 differ, exit 0** ✓. HUMAN: повторить ту же команду — бинарник
+  называется **a.out** (nvcc по умолчанию), не именем исходника.
+- GDN A/B — ЧТО И ДЛЯ ЧЕГО (для HUMAN):
+  * ЧТО: Qwen3.8-27B (архитектура **qwen35** — ГДН-слои ЕСТЬ, проверено по GGUF-заголовку) прогнать
+    2 раза с одним промптом, greedy (--temp 0): (ON) дефолт LLAMA_SM70_GDN_CHUNK=1 — chunked GDN
+    prefill порта (T16) активен на V100; (OFF) LLAMA_SM70_GDN_CHUNK=0 — сток-рекуррентное ядро.
+    Потоки токенов/текст обязаны совпасть.
+  * ЗАЧЕМ: численная эквивалентность перенесённых chunked-ядер со стоком (критерий G06). Chunked-путь
+    ON по дефолту — A/B==identity = порт не деградирует (замер форка: prefill +1.9–3.4%, decode ±0,
+    VRAM 0, locked clocks).
+  * Условия: n_c>0 при n_tokens ≳ 64 (chunk engaging); ctx <30k (non-determinism run-to-run ≥30k —
+    см. заметку в коммите 76d71f7cc). Промпты готовы: baseline/prompts/prompt_554.txt (быстрый) и
+    prompt_22k.txt (полный; prefill ~40 c на V100).
+  * Команды (llama-cli, сервер занят; без ini и draft):
+    cd $DST; M=/home/user/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
+    LD_LIBRARY_PATH=$PWD/build/bin ./build/bin/llama-cli -m $M -f baseline/prompts/prompt_22k.txt -n 128 --temp 0 -ngl 99 --cache-type-k q4_0 --cache-type-v q4_0 --no-display-prompt > /tmp/gdn_on.txt 2>/tmp/gdn_on.err
+    LD_LIBRARY_PATH=$PWD/build/bin LLAMA_SM70_GDN_CHUNK=0 ./build/bin/llama-cli (то же самое) > /tmp/gdn_off.txt 2>/tmp/gdn_off.err
+    diff /tmp/gdn_on.txt /tmp/gdn_off.txt   # ожидаемо: пусто
+- СТОК-СБОРКА: `build-sm70` @146b8a9 (DST, pre-port сток v1.1.0) ОТСУТСТВУЕТ (DST/build-sm70 нет).
+  Существующий build-sm70 — внутри ФОРКА ($SRC/build-sm70, сборка форка @4b15170be СО sm70-кодом) —
+  столкновение имён; именно он в LD_LIBRARY_PATH-ловушке. Для G09-rollback («все env off →
+  бит-в-бит сток») нужна пересборка стока (отдельный checkout DST @146b8a9) — решение HUMAN (G00/G09).
+- G06 остаётся [ ] (отмечает HUMAN после A/B). ДАЛЬШЕ: G06 → T17 [AGENT] (Layer 6, аудит spec-decode;
+  предварительная сверка: маркеры #27408 уже в v1.1.0 → пропуск вероятен).
+- НЕЗАКРЫТОЕ (HUMAN): G03 (статус неясен — догнать spec A/B или отложить как rollback-часть G02);
+  G05-runtime (IQ_PARITY=1 + sentinel retrieval — сервер занят: ~15GB на каждой V100, 0% util);
+  G01–G04 чекбоксы (по факту PASS — отметить); B01 [OPEN] (TP2/NCCL, не вина порта).
+- Тронуто: verify/sm70_gdn_prologue_bitexact.cu (+1 строка include), этот журнал, TODO-SM70.md
+  (примечания G06). Исходники порта не тронуты.
