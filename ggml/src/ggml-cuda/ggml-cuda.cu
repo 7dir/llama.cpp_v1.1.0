@@ -3,6 +3,7 @@
 #include "ggml-backend-impl.h"
 
 #include "ggml-cuda/allreduce.cuh"
+#include "ggml-cuda/allreduce-p2p.cuh" // [sm70-port 968e69a6d]
 #include "ggml-cuda/common.cuh"
 #include "ggml-cuda/graph.cuh"
 #include "ggml-cuda/acc.cuh"
@@ -1379,6 +1380,7 @@ struct ggml_backend_cuda_comm_context {
     // failures return false; the meta backend's generic implementation then
     // handles that call.
     try_allreduce_fn            try_allreduce = nullptr;
+    ggml_cuda_p2p_ar *          p2p_ar      = nullptr; // [sm70-port 968e69a6d]
 
     ggml_cuda_ar_pipeline *     ar_pipeline = nullptr;
 
@@ -1404,6 +1406,7 @@ struct ggml_backend_cuda_comm_context {
             NCCL_CHECK(ncclCommDestroy(comm));
         }
 #endif // GGML_USE_NCCL
+        ggml_cuda_p2p_ar_free(p2p_ar); // [sm70-port 968e69a6d] (в форке было в comm_free; в v1.1.0 очистка — в деструкторе)
         ggml_cuda_ar_pipeline_free(ar_pipeline);
     }
 };
@@ -1659,6 +1662,12 @@ static void * ggml_backend_cuda_comm_init(ggml_backend_t * backends, size_t n_ba
         }
     }
 
+    // [sm70-port 968e69a6d] Independent of the mode above: small messages are latency-bound, where a ring loses
+    // badly to a single round of direct peer writes (port note: measured 40us/msg via the
+    // internal ar_add chain on 2x NVLink V100; 128 such messages per decode step). Declines
+    // fall through to the selected mode. (ported from WyvernTKC/llama.cpp-4xV100, MIT)
+    ret->p2p_ar = ggml_cuda_p2p_ar_init(ret->dev_ids.data(), ret->dev_ids.size());
+
     return ret;
 }
 
@@ -1753,6 +1762,12 @@ static bool ggml_backend_cuda_comm_allreduce_tensor(void * comm_ctx_v, struct gg
         return false;
     }
     auto * comm_ctx = static_cast<ggml_backend_cuda_comm_context *>(comm_ctx_v);
+    // [sm70-port 968e69a6d] The one-shot P2P path only claims small, contiguous F32 messages; anything it
+    // declines falls through to the mode chosen by the init chain.
+    if (comm_ctx->p2p_ar != nullptr &&
+            ggml_cuda_p2p_ar_allreduce(comm_ctx->p2p_ar, comm_ctx->backends.data(), tensors)) {
+        return true;
+    }
     return comm_ctx->try_allreduce(comm_ctx, tensors);
 }
 

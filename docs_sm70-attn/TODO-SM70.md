@@ -174,6 +174,18 @@
       проверить AR_MAX_BYTES=176MiB, NBLOCKS=80, local-source staging, __threadfence()
       (коммиты 627961dc0 597028032 4463259d1 17cc119fc); step-prof в src/llama-context.cpp
       проверка: `grep -n "176" ggml/src/ggml-cuda/allreduce-p2p.cu` найдено; `grep -n "STEP_PROF" src/llama-context.cpp` найдено
+- [x] **T20a [AGENT]** — проводка P2P allreduce в ggml-cuda.cu (968e69a6d; GAP — T03 копировал только allreduce-p2p.{cu,cuh})
+      без проводки TP2-allreduce идёт только через NCCL (B01: краш на V100, системный NCCL без sm_70) →
+      нативный путь G08 не работает. Портировать (diff-режим, коммит 968e69a6d, +23/−4):
+      (1) `#include "ggml-cuda/allreduce-p2p.cuh"` после `#include "ggml-cuda/allreduce.cuh"`;
+      (2) член `ggml_cuda_p2p_ar * p2p_ar = nullptr;` в `ggml_backend_cuda_comm_context` (после try_allreduce);
+      (3) `ggml_cuda_p2p_ar_free(p2p_ar)` — в v1.1.0 очистка в деструкторе ~ggml_backend_cuda_comm_context()
+      (в форке было в comm_free — адаптация к структуре v1.1.0, не копировать коммит-ханк как есть);
+      (4) `ret->p2p_ar = ggml_cuda_p2p_ar_init(ret->dev_ids.data(), ret->dev_ids.size());` в хвосте
+      ggml_backend_cuda_comm_init (перед `return ret;`);
+      (5) P2P-попытка в начале `ggml_backend_cuda_comm_allreduce_tensor` (до `try_allreduce`):
+      `if (comm_ctx->p2p_ar && ggml_cuda_p2p_ar_allreduce(...)) return true;`
+      проверка: `grep -c "p2p_ar" ggml/src/ggml-cuda/ggml-cuda.cu` ≥ 4; `grep -n "allreduce-p2p.cuh" ggml/src/ggml-cuda/ggml-cuda.cu` найдено
 - [ ] **G08 [HUMAN]** — 🔨 СБОРКА + TP2-гейт
       2×V100 `-sm tensor -fit off`: prefill 22k в пределах шума от AR-skipped;
       end-to-end с draft-mtp; референс форка 1558–1612 t/s (перемерить на Linux)

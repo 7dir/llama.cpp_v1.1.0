@@ -677,3 +677,18 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
 - Layer 7 код готов (T19+T20): далее G08 [HUMAN] (TP2-гейт). Примечание: стоковый NCCL-путь на V100
   заблокирован B01 (NCCL без sm_70) — G08 прогонять нативным P2P-путём (allreduce-p2p) или после
   установки NCCL c sm_70 (BLOCKED.md, пункт 2).
+
+## 2026-11-29 | T20a [AGENT] | проводка P2P allreduce в ggml-cuda.cu (968e69a6d) — закрыт GAP после T03
+- Обнаружение: T03 копировал allreduce-p2p.{cu,cuh}, но проводку в ggml-cuda.cu из форк-коммита
+  968e69a6d (+23/−4) никто не переносил (в плане не значилась). Без неё TP2-allreduce = только NCCL
+  → B01 (краш на V100), нативный путь G08 не работал бы.
+- Перенос (diff-режим, 5 ханков): include allreduce-p2p.cuh (L6); член p2p_ar в comm_context (после
+  try_allreduce); p2p_ar_free — в деструкторе ~ggml_backend_cuda_comm_context (в форке было в comm_free —
+  адаптация к структуре v1.1.0, коммит-ханк не копировать как есть); p2p_ar_init в хвосте comm_init
+  (независимо от выбора режима); P2P-попытка в начале comm_allreduce_tensor (до try_allreduce).
+  Сигнатуры API сверены с allreduce-p2p.cuh (L37/39/48).
+- Проверка PASS: grep -c "p2p_ar" ggml-cuda.cu = 5 (≥4); include L6. Компиляция — на HUMAN-сборке (G08).
+- Семантика: мелкие contiguous F32-сообщения → P2P one-shot (окно 176MiB), остальное → try_allreduce
+  (NCCL на Linux / internal). Для Qwen-27B TP2 allreduce ≈20KB/сообщение → NCCL-ядра в рантайме
+  не запускаются (ncclCommInitAll на старте безвреден — B01 крашит на первом запуске ядра, не на init).
+- Тронуто: ggml-cuda.cu (+16), TODO-SM70.md (T20a), этот журнал.
