@@ -85,7 +85,7 @@
 - [x] **T10 [AGENT]** — аудит -kvu в v1.1.0 (флаг НЕ добавлять)
       common/arg.cpp ~1708: -kvu/--kv-unified уже есть + --kv-unified-per-slot;
       сравнить семантику с форком (в т.ч. auto-unified при auto-slots) → заметка в JOURNAL
-- [ ] **T11 [AGENT]** — KV_OCC probe
+- [x] **T11 [AGENT]** — KV_OCC probe
       src/llama-kv-cache.cpp: перенести probe LLAMA_SM70_KV_OCC из $SRC (учесть апстрим #32380 kv-cells)
       проверка: `grep -n "LLAMA_SM70_KV_OCC" src/llama-kv-cache.cpp` найдено
 - [ ] **T12 [AGENT]** — MULTI_SEQ хук в server

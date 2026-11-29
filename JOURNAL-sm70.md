@@ -301,3 +301,12 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   пользовательское значение не перезаписывается (WRN); MULTI_SEQ!=1 → принудительно LLAMA_SM70_D256=0 (position-based
   путь на shared pool неверен — дать сток); DEC_WMAX auto-raise до slots×(1+drafts) при spec, если env не задан.
 - Тронуто: ничего (чистый аудит).
+
+## 2026-11-29 | T11 | KV_OCC fragmentation probe в src/llama-kv-cache.cpp (Layer 3)
+- Перенесён дословно из $SRC (форк-коммит d93e8cf38 «kv-cache: fragmentation probe behind LLAMA_SM70_KV_OCC»):
+  блок в get_n_kv() после строки result (DST:1309–1319), +13 строк.
+- Дрейф #32380 учтён: cells API (size/get_used/used_max_p1) в v1.1.0 тот же (llama-kv-cells.h);
+  окружение функции другое (в DST `n_pad = 256` фикс, в форке member `n_pad` + max(n_pad,256) — проб от этого
+  не зависит, печатает result после вычисления).
+- Проверка: `grep -n "LLAMA_SM70_KV_OCC"` → 1309 (коммент) + 1313 (getenv) ✓; diff блока SRC↔DST — только аннотация.
+- Тронуто: только src/llama-kv-cache.cpp (+13); сборку не запускал.
