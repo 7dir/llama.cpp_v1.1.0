@@ -803,3 +803,33 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   RUN_TENSOR_0/1 из текущего дерева соберут ПОРТ в каталог build-sm70, не сток.
 - Проверка PASS: `test ! -d baseline`. Тронуто: baseline/ (удалено, 7 файлов), verify/gdn_chunk_ab.sh
   (+3/−2), TODO-SM70.md (T23 [x]), этот журнал.
+
+## 2026-11-29 | СВЕРКА с внешним 4-блочным планом + T24/T25 + CHANGELOG-sm70.md
+- Внешний план (4 блока: D256 / P2P+GDN / spec+slot-ckpt / verify+CI) сверен с T01–T23 ПО ФАЙЛАМ
+  (не по git-методам): конфликтов НЕТ. Блок 1 = T01–T09 (G01/G02 [x], G03 ждёт); Блок 2 = T13/T14/T15/
+  T16/T19/T20/T20a (G05 2/4, G06 ждёт, G08 [x]); Блок 3.1 = T17/T18 SKIPPED (покрыто стоком), G07 ждёт;
+  Блок 4 = T21/T22/T23 (G09 ждёт). Ошибки внешнего плана зафиксированы: 5-го fattn-sm70-d256.cuh нет (E1);
+  `git apply sm70-hook.patch` не лёг бы (дрейф fattn.cu, E4); CMake — явный список, не GLOB (+T04a);
+  `git checkout gated_delta_net.cu` потеряло бы replay #31669/MMA; skinny GEMM и dequant-dispatch (convert.cu)
+  в их плане отсутствуют; проводка P2P (968e69a6d, T20a) в их плане отсутствовала вообще. CI: воркфлоу
+  срабатывают только на master (editorconfig/CANN) — решение HUMAN, сейчас не трогает.
+- РЕШЕНИЕ D9 (HUMAN, обязательно): slot-ckpt — ПОРТИРОВАТЬ. Новая **T24 [AGENT]** + **G10 [HUMAN]**
+  (TODO-SM70.md, новый Layer 9 перед G09). Аудит-факты: в стоке v1.1.0 ЕСТЬ inline-чекапоинты slot
+  save/restore (SLOT_CKPT_MAGIC "SCKP" :2767, save_slot_checkpoints :2804 / load :2840, проводка
+  :3227/:3304-3305, --n-ctx-checkpoints default 32, common.h:661); дельта форка = sidecar-файл
+  <statefile>.ckpt (SLOT_CKPT_MAGIC "LLCKPTV1" u64, COUNT_MAX 1024, CRC-32 per-blob tgt/dft/spec;
+  в стоке CRC нет) — коммит форка e6ad13802 (fishlikeX 2026-09-12); 033df86b6 (#26004, upstream,
+  2026-10-08) в стоке уже учтён. Перенос self-contained (48 ссылок, 1 файл, в server.cpp/common — нет).
+- РЕШЕНИЕ D10: **T25 [HUMAN]** — обсудить позже: XQA decode (3490 LOC; в форке тоже не перенесён;
+  наш TC-decode покрывает w≥2; вопрос только по цифрам G03/G09) / TurboQuant+FP8 KV / paged layout
+  (приватные форматы + vLLM-инфра; непереносимы; вопрос только если VRAM-бottleneck). Дефолт = не портить.
+- РЕШЕНИЕ D11: тесты G03–G07 + G09 — HUMAN позже (свой пайплайн).
+- **CHANGELOG-sm70.md** создан в корне $DST (28.5 KB): структура компонентов, 2 mermaid-диаграммы
+  (сток v1.1.0 / порт по блокам A–H), что перенесено с хэшами форка, env-таблица (24 переменные по
+  коду), статус гейтов G00–G10, не-переносимое с причинами, 10 интеграционных точек для rebase,
+  решения D1–D11, таблица задача→коммит. Структура — по задаям/блокам (не по git log): HUMAN-логи и
+  tensor-попытки в changelog не входят.
+- TODO-REVIEW-ALL.md (TODOs repo) — УДАЛЁН: заменён CHANGELOG + T24/T25; ссылок из agent-промпта нет
+  (NEW-WINDOW-PROMPT читает ровно 4 файла). Решение по slot-ckpt зафиксировано ДО удаления (D9/T24).
+- HUMAN: `git push origin --all` выполнен (origin/sm70-port актуален до этого коммита).
+- Тронуто: docs_sm70-attn/TODO-SM70.md (Layer 9: T24/G10/T25), CHANGELOG-sm70.md (новый), этот журнал.

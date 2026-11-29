@@ -225,6 +225,50 @@
       больше не поднимался: удалить $DST/baseline/ целиком (prompts/, README.txt, 1gpu/, tp2/);
       журнал: итоговая позиция по G00/baseline
       проверка: `test ! -d baseline`
+## Layer 9 — пост-сверка (задачи после сверки с внешним 4-блочным планом, 2026-11-29)
+
+> Источник: сверка внешнего плана (4 блока) с T01–T23 — полный разбор в CHANGELOG-sm70.md.
+> T24 — единственная фича форка, которую НЕ переносили и НЕ исключали явно (slot-ckpt).
+> T25 — обсуждение компонентов, не перенесённых даже в форке (XQA / TurboQuant-FP8 / paged).
+
+- [ ] **T24 [AGENT]** — slot-ckpt: sidecar `<statefile>.ckpt` (CRC-32) поверх стокового save/restore
+      Аудит СНАЧАЛА (протокол): в стоке v1.1.0 ЕСТЬ context checkpoints в slot save/restore —
+      inline-аппендикс В ФАЙЛЕ состояния: SLOT_CKPT_MAGIC "SCKP" (server-context.cpp:2767-2768),
+      save_slot_checkpoints :2804 / load_slot_checkpoints :2840, проводка :3227/:3304-3305,
+      `--n-ctx-checkpoints` (common/common.h:661, default 32). Дельта форка (коммит e6ad13802,
+      fishlikeX 2026-09-12): отдельный SIDECAR-файл `<statefile>.ckpt` (файл состояния НЕ трогается),
+      magic "LLCKPTV1" (u64), COUNT_MAX 1024, CRC-32 на каждый blob (tgt/dft/spec) — в стоке CRC нет
+      (только magic + truncation-check). (033df86b6 #26004 — upstream, в стоке уже учтён.)
+      Перенос (diff-режим, ОДИН файл — $SRC/tools/server/server-context.cpp ~L860–1160; self-contained:
+      48 ссылок, в server.cpp/common ссылок НЕТ):
+      (1) static-функции: slot_ckpt_crc32_table / slot_ckpt_crc32 / slot_ckpt_sidecar_write /
+          slot_checkpoints_save_sidecar / slot_checkpoints_load_sidecar — дословно с комментами;
+      (2) хуки в стоковый save/restore-путь (якоря :3227 save / :3304-3305 restore — имена сверить):
+          запись sidecar после сохранения файла состояния; чтение sidecar при restore;
+          отсутствующий sidecar — НЕ ошибка (restore как есть, stock-поведение);
+      (3) env-гейта НЕТ (в форке нет); CRC-таблица — thread-safe static, ноль стоимости без save.
+      проверка: `grep -c "slot_ckpt\|SLOT_CKPT" tools/server/server-context.cpp` ≥ 25;
+      `grep -n "LLCKPTV1" tools/server/server-context.cpp` найдено. Компиляция — на HUMAN-сборке (G10).
+- [ ] **G10 [HUMAN]** — 🔨 СБОРКА + slot-ckpt-гейт
+      сервер с `--slot-save-path`: сохранить слот (с чекапоинтами) → `<file>` + `<file>.ckpt`
+      (SRV_INF "saved N context checkpoint(s)"); рестарт сервера → restore: чекапоинты восстановлены
+      (SRV_INF "restored N context checkpoint(s)"), prefix/spec-реюз работает (acceptance не упал);
+      повредить .ckpt (1 байт) → CRC-ошибка в логе, restore продолжается БЕЗ чекапоинтов (не ошибка);
+      удалить .ckpt → restore как сток. (Критерии G04/G07 на этот путь не влияют — отдельный прогон.)
+- [ ] **T25 [HUMAN]** — ОБСУДИТЬ ПОЗЖЕ (решение): XQA decode / TurboQuant+FP8 KV / paged layout
+      Что это (таблица TODOs/TODO-INTRO-1.md §«Из 1Cat-vLLM»; в sm70-attn тоже НЕ перенесены):
+      - **XQA decode** (1Cat-vLLM, 3490 LOC): отдельный decode-ядро vLLM-семейства.
+        Наш D256 TC-decode (LLAMA_SM70_D256_DECODE=1) покрывает verify-ширины w≥2; выигрыши XQA —
+        в vLLM-scheduling, не в ядре. Вопрос «надо ли»: только если цифры G03/G09 (длинный ctx, TP2)
+        покажут дефицит TC-decode.
+      - **TurboQuant / FP8 KV / paged layout**: приватные форматы квантования KV + vLLM-инфраструктура —
+        НЕ переносятся на уровне kernel; несовместимы с KV llama.cpp (q4_0/q8_0/f16) и с нашими D256-
+        ядрами (прямое чтение q4_0 в decode). Вопрос «надо ли»: только если VRAM станет узким местом
+        (q4_0 KV уже = ¼ от f16; FP8 ≈ ½ от f16).
+      Дефолт: НЕ портить (согласуется с sm70-attn). Если понадобится — отдельная задача с оценкой порта.
+      ⚠ До решения эта информация живёт здесь + CHANGELOG-sm70.md §«Не переносится»
+      (TODO-REVIEW-ALL.md удалён 2026-11-29 — заменён).
+
 - [ ] **G09 [HUMAN]** — 🏁 ФИНАЛЬНАЯ приёмка
       run.sh 23/23; maskmd 8/8; determinism 554/22k/174k (1 GPU + TP2);
       rollback: все env off → бит-в-бит сток-сборка (build-sm70 @G00); TP2 perf;
