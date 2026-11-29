@@ -48,7 +48,8 @@
       всех ctx.* в sm70-файлах: pool/stream(s) — в v1.1.0 есть)
       проверка: `grep -n "q8_skinny_idle_scans" ggml/src/ggml-cuda/common.cuh` найдено;
       окончательная проверка — пересборка G01 (HUMAN)
-- [ ] **G01 [HUMAN]** — 🔨 СБОРКА Layer 0
+- [x] **G01 [HUMAN]** — 🔨 СБОРКА Layer 0 (2026-11-29 PASS: build_log3 0 ошибок + runtime layer OK;
+      «бит-в-бит = baseline» — сгорает с G00, решение HUMAN)
       `cmake -B build -DGGML_CUDA=ON && cmake --build build --target llama-server -j12`
       ожидать: компилируется; запуск без env → вывод бит-в-бит = baseline (ядра ещё не роутятся)
 
@@ -67,7 +68,8 @@
 - [x] **T08 [AGENT]** — контроль дрейфа
       `diff <(grep -n "sm70\|SM70" $SRC/ggml/src/ggml-cuda/fattn.cu) <(grep -n "sm70\|SM70" ggml/src/ggml-cuda/fattn.cu)`
       записать отчёт в JOURNAL: у каждого сайта $SRC есть пара; чего нет — BLOCKED.md
-- [ ] **G02 [HUMAN]** — 🔨 СБОРКА + rollback Layer 1
+- [x] **G02 [HUMAN]** — 🔨 СБОРКА + rollback Layer 1 (2026-11-29 PASS: сборка 40 @bda972e 0 ошибок + ACCEPT
+      в логе, ядро engages; «бит-в-бит = baseline» — сгорает с G00, решение HUMAN)
       сборка; `LLAMA_SM70_D256=0` → greedy бит-в-бит = baseline
       `LLAMA_SM70_D256=1 LLAMA_SM70_D256_DEBUG=1` на V100 + D256-модель → в логе ACCEPT, ядро engages
 
@@ -192,11 +194,14 @@
 
 ## Layer 8 — инструменты и финал
 - [ ] **T21 [AGENT]** — перенос tooling/docs
-      cp verify/, bench/, tools/sm70gui, docs/sm70-*.md, README-sm70.md (обновить fork-base на v1.1.0;
+      cp verify/, bench/, docs/sm70-*.md, README-sm70.md (обновить fork-base на v1.1.0;
       в таблице лицензий README добавить LICENSE-tilelang из gdn-chunk-sm70/ — errata E8);
       список .ps1/.bat needing bash-адаптации → JOURNAL
+      примечание (2026-11-29, HUMAN): tools/sm70gui НЕ портируем (не нужен); .ps1/.bat → bash-обёртки
+      (run.ps1, run_maskmd.ps1, bench/shot_chart.bat) — на будущее, на Linux не актуальны, HUMAN проверяет руками
 - [ ] **T22 [AGENT]** — адаптация verify под Linux/новый build
-      re-pin md5 в run.sh (если заголовки правились); пути в kvu_gate.py; bash-обёртки для .ps1
+      re-pin md5 в run.sh (если заголовки правились); пути в kvu_gate.py
+      (bash-обёртки для .ps1 — на будущее: на Linux не актуальны, HUMAN проверяет руками — 2026-11-29)
       проверка: `bash -n verify/run.sh` ок
 - [ ] **G09 [HUMAN]** — 🏁 ФИНАЛЬНАЯ приёмка
       run.sh 23/23; maskmd 8/8; determinism 554/22k/174k (1 GPU + TP2);

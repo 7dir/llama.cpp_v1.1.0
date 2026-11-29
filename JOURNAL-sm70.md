@@ -728,3 +728,12 @@ $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master
   НЕ сохранён; сток-сборка build-sm70 (@146b8a9) в $DST БОЛЬШЕ НЕТ (только build/ = порт-сборка G08). Перед
   RUN_TENSOR_0 (`rm -rf build-sm70`) — сначала догнать baseline (runbook: baseline/README.txt, промпты готовы).
 - Тронуто: только этот журнал.
+
+## 2026-11-29 | G01 + G02 → [x] (HUMAN: закрыть без прогонов) + урезание T21/T22
+- Явный запрос HUMAN: G01 и G02 отметить [x] — по факту PASS (G01: build_log3 0 ошибок + runtime layer OK;
+  G02: сборка 40 @bda972e 0 ошибок + ACCEPT в логе, ядро engages). Часть «бит-в-бит = baseline» сгорает
+  с G00: HUMAN не использует baseline/1gpu, baseline/tp2; тензорный режим работает (G08 PASS, B01 DONE).
+- Урезание T21/T22 (HUMAN, на будущее): tools/sm70gui НЕ портируем; .ps1/.bat → bash-обёртки (run.ps1,
+  run_maskmd.ps1, bench/shot_chart.bat) — на Linux не актуальны, HUMAN проводит проверки руками без скриптов.
+- G03–G07 — статусы как есть, HUMAN будет гонять тесты позже. T21/T22 не начаты ([ ]), ждём «старт».
+- Тронуто: TODO-SM70.md (G01/G02 [x], прим. T21/T22), этот журнал.
