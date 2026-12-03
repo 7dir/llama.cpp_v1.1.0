@@ -11,7 +11,7 @@ cd /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git
 # 2. Обновляем основную ветку (аналог кнопки Sync fork)
 #git checkout master
 #git merge upstream/master
-git pull origin
+git pull origin master
 git push origin --all
 
 # 3. Превращаем нужный тег в полноценную ветку и отправляем к себе
