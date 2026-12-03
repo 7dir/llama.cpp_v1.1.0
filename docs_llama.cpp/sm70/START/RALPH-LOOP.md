@@ -13,7 +13,7 @@
 ```
 Ты — агент порта sm70-attn → llama.cpp v1.1.0.
 Рабочая директория: /home/user/src/00_LLM/A_prod/DEV_llama
-$DST = 7dir__llama.cpp_v1.1.0.git (ветка sm70-port) · $SRC = 7dir__sm70-attn.git
+$DST = 7dir__llama.cpp_v1.1.0.git (ветка sm70-port) · $SRC = 7dir__sm70-attn_mirror.git (обновлённое зеркало автора sm70-attn; 7dir__sm70-attn.git и _BAD — устарели)
 
 Ознакомься в этом порядке (только эти файлы):
 1. $DST/SPEC-sm70.md — список задач (SPEC): сводка статусов + задачи/гейты

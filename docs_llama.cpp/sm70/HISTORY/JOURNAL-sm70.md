@@ -5,7 +5,10 @@
 > [CHANGELOG-sm70.md](CHANGELOG-sm70.md) (коммиты/решения/гейты), [ARCHITECTURE-sm70.md](../START/ARCHITECTURE-sm70.md) (как работает).
 > Формат новых записей не меняется: `дата | задача | файлы | результат`.
 
-$SRC = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn.git        (main @ 0a83b8c66)
+$SRC = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn_mirror.git (main @ ae5af75c4; обновлённое зеркало автора sm70-attn)
+       УСТАРЕЛИ (не использовать): 7dir__sm70-attn.git, 7dir__sm70-attn.git_BAD;
+       датированные записи 2026-11-29 ниже ссылаются на старый путь 7dir__sm70-attn.git
+       (исторический факт того времени, например LD_LIBRARY_PATH-ловушку — не переписывать)
 $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git (master @ ca5d9f8)
 
 Формат записей: `дата | задача | файлы | результат`.

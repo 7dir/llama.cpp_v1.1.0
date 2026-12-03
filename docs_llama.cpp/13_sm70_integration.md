@@ -37,7 +37,7 @@ MTP). Стенд: 2× V100-SXM2 (NVLink NV6), CUDA 12.9, Linux.
 | Путь | Что | Состояние 2026-12-04 |
 |---|---|---|
 | `/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git` (**$DST**) | дерево v1.1.0 + порт, ветка `sm70-port` | **жив**: все sm70-файлы и `verify/` на месте, `build/bin` собран; последние коммиты — T24 fix#2 (`b95d745`), T26 (`b0eb5ef`), чистка доков (`62dc47a`) |
-| `7dir__sm70-attn.git` (**$SRC** по докам) | форк-источник | **каталог отсутствует**: заменён на `7dir__sm70-attn.git_BAD` и `7dir__sm70-attn_mirror.git` (оба main @ `ae5af75c4`; хэш `0a83b8c66` из доков в них не резолвится) — сверки «против $SRC» делать по mirror |
+| `7dir__sm70-attn_mirror.git` (**$SRC**): обновлённое зеркало автора sm70-attn, main @ `ae5af75c4` | форк-источник | **актуальный источник сверок**: все сверки «против $SRC» — по mirror; прежние `7dir__sm70-attn.git` и `7dir__sm70-attn.git_BAD` — устарели, не использовать (хэш `0a83b8c66` из старых доков в mirror не резолвится) |
 | `DEV_DOCs__7dir__llama.cpp_v1.1.0.git/MDs` (**$MDs**) | документация порта | **точная копия** нашей папки `docs_llama.cpp/sm70/` (diff -rq пуст); папка не git-репозиторий, содержит также launch-скрипты HUMAN |
 | корень `DEV_llama/` | INI-пресеты `llama-models_{layer,tensor}_x2{,_DEV}.ini`, `build-sm70` (сток-сборка-эталон) | на месте |
 | `docs_llama.cpp/sm70/` (эта папка) | копия $MDs внутри нашей серии | актуальна (2026-12-03) |

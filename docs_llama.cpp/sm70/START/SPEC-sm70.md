@@ -47,7 +47,7 @@
 ## Подготовка
 ## Подготовка
 - [ ] **G00 [HUMAN]** — стенд, ветка, baseline стока (errata E5: сборка стока уже есть)
-      `git checkout -b sm70-port`; форк уже рядом: `export SRC=/home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn.git`
+      `git checkout -b sm70-port`; форк уже рядом: `export SRC=/home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn_mirror.git` (обновлённое зеркало автора; 7dir__sm70-attn.git и _BAD — устарели)
       сток-сборка `build-sm70` (@146b8a9, без sm70-кода) УЖЕ СОБРАНА — пересборка не нужна, пока дерево не менялось;
       при пересборке: `RUN_TENSOR_0_config_build_sm70-attn.sh` (⚠️ `rm -rf build-sm70`!) + `RUN_TENSOR_1_build_sm70-attn.sh`
       baseline: greedy-токены + logprobs на 554/22k/174k, модель `Qwen3.8-27B-UD-Q4_K_XL` + MTP draft (D1),

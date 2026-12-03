@@ -48,10 +48,10 @@
 > (39437e7, 5a3e6af); (3) строка EAGLE-4 в карте функций (раздел C) -
 > теперь указывает на 12 §5 с фактами.
 >
-> Наблюдение pass 7: репозиторий $SRC по докам (`7dir__sm70-attn.git`)
-> отсутствует — на его месте `7dir__sm70-attn.git_BAD` и
-> `7dir__sm70-attn_mirror.git` (main @ ae5af75c4); сверки «против $SRC»
-> делать по mirror (зафиксировано в 13 §2).
+> Наблюдение pass 7 (обновлено 2026-12-04): `7dir__sm70-attn.git` и
+> `7dir__sm70-attn.git_BAD` — УСТАРЕЛИ; $SRC теперь =
+> `7dir__sm70-attn_mirror.git` (main @ ae5af75c4) — обновлённое зеркало
+> автора sm70-attn; все сверки «против $SRC» — по mirror (зафиксировано в 13 §2).
 
 | # | Документ | Статус |
 |---|----------|--------|
@@ -270,7 +270,8 @@
 - [x] Сверка фактов по коду $DST (ветка sm70-port, 10 spot-check: fattn-хуки,
       DEQUANT_FAST, --slot-save-checkpoints, p2p_ar, SKINNY, MULTI_SEQ, KV_OCC,
       GDN_CHUNK, STEP_PROF, build/bin)
-- [x] Констатировано: $SRC каталог переименован (_BAD + mirror @ ae5af75c4),
+- [x] Констатировано: $SRC = `7dir__sm70-attn_mirror.git` (@ ae5af75c4,
+      обновлённое зеркало автора; `7dir__sm70-attn.git` и `_BAD` — устарели),
       $MDs = точная копия нашей sm70/, INI-пресеты на месте
 - [x] Приоритеты: EAGLE-4 -> низкий (справка, 12 §5); V100 sm_70 -> следующий
       (G10, T28, T27, отложенные G03-G07/G09)

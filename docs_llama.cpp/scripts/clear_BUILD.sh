@@ -1,4 +1,4 @@
-cd /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/
+#cd /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/
 
 echo rm build
 rm -rf build

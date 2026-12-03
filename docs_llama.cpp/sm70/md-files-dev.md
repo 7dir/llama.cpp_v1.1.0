@@ -3,7 +3,7 @@
 > Инвентаризация всех `.md`: **наши** (порт sm70) + **стоковые** (upstream llama.cpp v1.1.0).
 > `2026-12-03`: документы разложены по блокам (вариант Б): `START/` `HISTORY/` `REFERENCE-FORK/` `DEEP-DIVES/` `ARCHIVE/`.
 > `2026-11-30/12-02`: код-репо `$DST` очищено от dev-доков (git `ba2222f`, `62dc47a`).
-> `$DST = 7dir__llama.cpp_v1.1.0.git` (ветка `sm70-port`) · `$SRC = 7dir__sm70-attn.git` (форк-источник, main @ 0a83b8c66) ·
+> `$DST = 7dir__llama.cpp_v1.1.0.git` (ветка `sm70-port`) · `$SRC = 7dir__sm70-attn_mirror.git` (форк-источник: обновлённое зеркало автора sm70-attn, main @ ae5af75c4; устарели: `7dir__sm70-attn.git`, `7dir__sm70-attn.git_BAD`) ·
 > `$MDs = DEV_DOCs__7dir__llama.cpp_v1.1.0.git/MDs` (документация, вне кода).
 > Пометки: 🔴 ОБЯЗАТЕЛЬНО (агент/разработчик) · 🟡 полезно/референс · ⚪ сток (не трогаем) · 🗄 архив.
 
@@ -79,7 +79,7 @@
 | ⚪ `examples/*/README.md`, `ci/README*.md`, `skills/*/SKILL.md`, `ui/README.md` + `ui/apps/chat/*` (AGENTS/DESIGN/README/SKILL), `benches/*/…md`, `common/jinja/README.md`, `grammars/README.md`, `models/templates/README.md`, `gguf-py/README.md`, `tests/fusion/README.md`, `.github/pull_request_template.md`, `vendor/hash/rotate-bits/LICENSE.md` | stock: прочее |
 | ⚪ `build/ui/**` | артефакты сборки — дубли `ui/`, не читать |
 
-## 3. $SRC — форк (7dir__sm70-attn.git): старые md (референс, не трогаем)
+## 3. $SRC — форк (7dir__sm70-attn_mirror.git): старые md (референс, не трогаем)
 
 | Файл | Кто про что |
 |---|---|

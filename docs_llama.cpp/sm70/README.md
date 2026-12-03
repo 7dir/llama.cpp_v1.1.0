@@ -8,8 +8,8 @@
 ```
 MDs  = /home/user/src/00_LLM/A_prod/DEV_llama/DEV_DOCs__7dir__llama.cpp_v1.1.0.git/MDs
 DST  = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git   (ветка sm70-port, код)
-SRC  = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn.git          (форк-источник, main @ 0a83b8c66)
-MIR  = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn_mirror.git   (зеркало upstream sm70-attn)
+SRC  = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__sm70-attn_mirror.git   (форк-источник: обновлённое зеркало автора sm70-attn, main @ ae5af75c4)
+       УСТАРЕЛИ (не использовать): 7dir__sm70-attn.git (main @ 0a83b8c66), 7dir__sm70-attn.git_BAD
 ```
 
 ## Структура $MDs (2026-12-03)
