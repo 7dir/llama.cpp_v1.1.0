@@ -280,6 +280,7 @@ struct common_params_sampling {
     common_grammar                      grammar;          // optional grammar constraint (user / output-format / tool-calls)
     bool                                grammar_lazy = false;
     std::vector<common_grammar_trigger> grammar_triggers; // optional triggers (for lazy grammars)
+    std::string                         json_schema;      // schema the output-format grammar was built from, applied through the chat template
     std::set<llama_token>               preserved_tokens;
 
     std::vector<llama_logit_bias> logit_bias;     // logit biases to apply
@@ -731,7 +732,6 @@ struct common_params {
     bool log_json = false;
 
     std::string slot_save_path;
-    int32_t n_slot_save_checkpoints = 0; // max number of context checkpoints to persist per slot save (0 = disabled) [T24: fork e6ad13802]
     std::string media_path; // path to directory for loading media files
     bool media_allow_private_urls = false; // allow http(s) media URLs on local or private addresses
 
@@ -1002,6 +1002,7 @@ enum common_decision_type {
     COMMON_DECISION_TYPE_MINICPM_OCR_JEV, // one score per class, the pooled embeddings output of the last token
     COMMON_DECISION_TYPE_LFM3_D1,       // same as lfm2-d1, non-causal, label codes A..Z then AA, AB..
     COMMON_DECISION_TYPE_LFM3_D1_OMNI,  // same as lfm3-d1
+    COMMON_DECISION_TYPE_CLEF_OMNI,     // same as clef, with audio input and no video input
     COMMON_DECISION_TYPE_UNKNOWN, // a decision model of a type that is not supported
 };
 
@@ -1122,8 +1123,9 @@ struct common_batch {
         llama_embd   embd; // non-owning view of the data passed to add_embd()/set_embd(), data == NULL if none
         llama_embd   state; // non-owning view of the data passed to set_embd_state(), data == NULL if none
         std::vector<llama_seq_id> seq_ids_extra; // see add_seq()
-        int32_t      decision_order = 0; // see llama_batch_ext_set_decision_order()
-        int32_t      decision_group = 0; // see llama_batch_ext_set_decision_group()
+        int32_t      span = 0; // see llama_batch_ext_set_pool_span()
+        int32_t      span_type = 0; // see llama_batch_ext_set_pool_span_type()
+        int32_t      attn_scope = 0; // see llama_batch_ext_set_attn_scope()
         int32_t      embd_row = -1; // see add_embd_row(), -1 if none
         int32_t      state_row = -1; // see set_embd_state_row(), -1 if none
     };
