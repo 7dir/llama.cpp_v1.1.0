@@ -1076,3 +1076,21 @@ const и шаблонные аргументы), (3) где определён (
   $MIR, тот же конфиг, отдельный build-каталог — можно начать заранее) → G-M5
   (Qwen3.8-27B GSQ-RCO-IQ3_S-mtp, INI-пресеты) → G-M6 (perf ±5%). Агент: диагностика
   по логам (STEP_PROF/SM70_DUMP/KV_OCC), FAIL → фикс отдельным коммитом.
+
+## 2026-12-05 | S4: G-M1 первая попытка — OOM (внешнее), ничего не отмечено [HUMAN-прогон + AGENT] | журнал — STOP (ожидание ре-рана)
+
+- HUMAN прогон G-M1 (verify/run.sh; лог verify/log_verify.txt): md5-guard **PASS**
+  (`kernel md5 ok: 38ffd5fd527f4910d7911194d5462674` — пин ядра действителен),
+  harness скомпилирован (только штатные warning: sm_70-deprecation, cute constexpr),
+  но run упал: **`CUDA error out of memory`** (sm70_verify.cu:321; dequant-parity —
+  «iq4_xs half setup: out of memory»).
+- Причина: запущенный llama-server (TP2, 27B) держит 15928/16384 MiB на обеих V100
+  (gpu_mem: free 217 MiB) — OOM на этапе выделение setup-буферов, НЕ провал теста.
+  Вывода по корректности ядер НЕТ.
+- **В 99 §4 ничего не отмечено** (G-M1…G-M6 все `[ ]`) — гейт не пройден. С3 в 99 §1
+  + журнал отмечен (коммит 7f579e567) — это реально успешная сборка.
+- План HUMAN: остановить сервер (проверить nvidia-smi/gpu_mem) → G-M1 (bash
+  verify/run.sh); G-M2 — пересобрать sm70_dequant_parity из текущего дерева
+  (prebuilt-бинарь от 29.11, v1.1.0-эра; .cu включает дефакт-заголовки репо) →
+  IQ_PARITY=1 ./sm70_dequant_parity; G-M3 — скомпилировать sm70_gdn_prologue_bitexact.cu
+  через nvcc (это source, не бинарь). Всё — при свободных GPU.
