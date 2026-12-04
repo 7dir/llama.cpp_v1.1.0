@@ -1094,3 +1094,25 @@ const и шаблонные аргументы), (3) где определён (
   (prebuilt-бинарь от 29.11, v1.1.0-эра; .cu включает дефакт-заголовки репо) →
   IQ_PARITY=1 ./sm70_dequant_parity; G-M3 — скомпилировать sm70_gdn_prologue_bitexact.cu
   через nvcc (это source, не бинарь). Всё — при свободных GPU.
+
+## 2026-12-05 | S4: G-M2 + G-M3 PASS, G-M1 частично (maskmd не проведён) [HUMAN-прогон + AGENT] | 99 §4, журнал — PASS (лог verify/log_verify.txt)
+
+- HUMAN-прогоны при свободных GPU (сервер остановлен; gpu_mem: 5/16384 MiB).
+- G-M1 (run.sh, mode n): md5-пин ядра действителен (38ffd5fd…), harness собран
+  (штатные warning), **28/28 кейсов «PASS: 0 case(s) failing», exit=0** (в плане
+  «23/23» — старый счёт; текущая батарея sm70_verify.cu = 28 кейсов). **maskmd 8/8 —
+  НЕ проведён** (отдельный бинарь sm70_verify_maskmd; команда записана в 99 §4:
+  nvcc -O2 -std=c++17 -arch=sm_70 -I ggml/src/ggml-cuda/sm70-vendor
+  -I ggml/src/ggml-cuda verify/sm70_verify_maskmd.cu -o verify/sm70_verify_maskmd).
+- G-M2: sm70_dequant_parity пересобран из текущего (v1.1.1) дерева → **ALL BIT-EXACT**
+  (iq4_xs nb=1/3/8/33/1024 half+float; iq3_s/iq3_xxs nb=1/8/1024 half; nbad=0) —
+  сток-паритет сохранён, как и ожидалось. Prebuilt-бинарь от 29.11 (v1.1.0-эра) заменён.
+- **v1.1.1-include-набор для standalone-компиляции (зафиксировано по просьбе HUMAN):**
+  `nvcc -O2 -std=c++17 -arch=sm_70 -I . -I include -I ggml/include -I ggml/src
+  -I ggml/src/ggml-cuda` — ключевое отличие от v1.1.0: `ggml.h` переехал в
+  `ggml/include/` (команда без `-I ggml/include` падает: fatal error ggml.h). Записано в 99 §4.
+- G-M3: `sm70_gdn_prologue_bitexact.cu` (HUMAN-nvcc) → **BIT-EXACT: 0 / 16384** ✓.
+- 99 §4: G-M2 [x], G-M3 [x], G-M1 — [x] run.sh + md5, [ ] maskmd.
+- STOP: HUMAN — (1) maskmd (команда в 99 §4; ждём «PASS (8/8 cases passed)»),
+  (2) затем G-M4 (свежая сток-сборка v1.1.1 из чистого $MIR, тот же конфиг,
+  отдельный build-каталог — можно запускать в фоне) и G-M5/G-M6.

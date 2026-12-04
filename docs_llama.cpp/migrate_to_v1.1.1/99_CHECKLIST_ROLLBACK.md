@@ -106,17 +106,24 @@ grep -l "slot-save-checkpoints" common/arg.cpp common/common.h
 > (не REPL); логпроб-дрейф — против шумового пола того же build.
 
 ### G-M1 — kernel harness (self-contained, без модели)
-- [ ] `cd $DST && bash verify/run.sh` → **23/23** (standalone `nvcc -arch=sm_70`)
-- [ ] maskmd → **8/8**
-- [ ] md5-пины ядра не перепинаны (ядро не менялось — если пин упал, это баг, а не «нормально»)
+- [x] `cd $DST && bash verify/run.sh` → **все кейсы PASS** (28/28 на 2026-12-05;
+      «23/23» в плане — старый счёт, текущая батарея 28 кейсов), `PASS: 0 case(s) failing`, exit=0
+- [ ] maskmd → **8/8** (отдельный бинарь: `nvcc -O2 -std=c++17 -arch=sm_70
+      -I ggml/src/ggml-cuda/sm70-vendor -I ggml/src/ggml-cuda
+      verify/sm70_verify_maskmd.cu -o verify/sm70_verify_maskmd` → ждём `PASS (8/8 cases passed)`)
+- [x] md5-пины ядра не перепинаны (ядро не менялось — если пин упал, это баг, а не «нормально»)
+      — `38ffd5fd…` OK (2026-12-05, оба прогона)
 
 ### G-M2 — dequant parity
-- [ ] `IQ_PARITY=1 verify/sm70_dequant_parity` → **nbad=0** + sentinel retrieval OK
-- [ ] (stock iq3_xxs/iq3_s/iq4_xs upstream не менял — паритет обязан сохраниться;
-      если упал — сравнить сток-ядра v1.1.0/v1.1.1 на случайных блоках)
+- [x] `IQ_PARITY=1 verify/sm70_dequant_parity` (пересобран из v1.1.1-дерева, 2026-12-05)
+      → **ALL BIT-EXACT** (iq4_xs nb=1/3/8/33/1024 half+float; iq3_s/iq3_xxs nb=1/8/1024 half; nbad=0)
+- [x] stock iq3_xxs/iq3_s/iq4_xs upstream не менял — паритет сохранён ✓
+- standalone-include-набор v1.1.1 (ggml.h переехал в `ggml/include/`):
+      `nvcc -O2 -std=c++17 -arch=sm_70 -I . -I include -I ggml/include -I ggml/src -I ggml/src/ggml-cuda`
+      (проверено HUMAN 2026-12-05; prebuilt-бинарь от 29.11 — v1.1.0-эра — заменён)
 
 ### G-M3 — GDN prologue bit-exact
-- [ ] `verify/sm70_gdn_prologue_bitexact.cu` (HUMAN-nvcc) → **0 differ / 16384**
+- [x] `verify/sm70_gdn_prologue_bitexact.cu` (HUMAN-nvcc) → **BIT-EXACT: 0 / 16384** (2026-12-05)
 
 ### G-M4 — сток-паритет (все env off)
 - [ ] референс: **свежая сток-сборка v1.1.1** (чистое дерево $MIR, тот же конфиг S3;
