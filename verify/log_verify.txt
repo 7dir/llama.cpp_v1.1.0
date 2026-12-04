@@ -1,0 +1,502 @@
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/verify$ gpu_mem
+name, memory.total [MiB], memory.used [MiB], memory.free [MiB]
+Tesla V100-SXM2-16GB, 16384 MiB, 5 MiB, 16140 MiB
+Tesla V100-SXM2-16GB, 16384 MiB, 5 MiB, 16140 MiB
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/verify$ ./run.sh
+kernel md5 ok: 38ffd5fd527f4910d7911194d5462674
+== build ==
+nvcc warning : Support for offline compilation for architectures prior to '<compute/sm/lto>_75' will be removed in a future release (Use -Wno-deprecated-gpu-targets to suppress warning).
+
+
+
+
+/home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/ggml/src/ggml-cuda/sm70-vendor/cute/layout.hpp(1504): warning #20013-D: calling a constexpr __host__ function("size") from a __host__ __device__ function("nullspace") is not allowed. The experimental flag '--expt-relaxed-constexpr' can be used to allow this.
+    if constexpr (iseq.size() == 0) {
+                  ^
+          detected during:
+            instantiation of "auto cute::nullspace(const cute::Layout<Shape, Stride> &) [with Shape=cute::tuple<cute::tuple<cute::C<4>, cute::C<1>>, cute::_2, cute::_1>, Stride=cute::tuple<cute::tuple<cute::_1, cute::C<0>>, cute::C<1104>, cute::C<0>>]" at line 274 of /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/ggml/src/ggml-cuda/sm70-vendor/cute/algorithm/copy.hpp
+            instantiation of "void cute::copy(const cute::AutoFilter<CopyOp> &, const cute::Tensor<SrcEngine, SrcLayout> &, cute::Tensor<DstEngine, DstLayout> &) [with CopyOp=cute::AutoVectorizingCopyWithAssumedAlignment<128>, SrcEngine=cute::ArrayEngine<cutlass::half_t, 8UL>, SrcLayout=cute::Layout<cute::tuple<cute::tuple<cute::C<4>, cute::C<1>>, cute::_2, cute::_1>, cute::tuple<cute::tuple<cute::_1, cute::C<0>>, cute::_4, cute::C<0>>>, DstEngine=cute::ViewEngine<cute::smem_ptr<El *>>, DstLayout=cute::Layout<cute::tuple<cute::tuple<cute::C<4>, cute::C<1>>, cute::_2, cute::_1>, cute::tuple<cute::tuple<cute::_1, cute::C<0>>, cute::C<1104>, cute::C<0>>>]" at line 298 of /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/ggml/src/ggml-cuda/sm70-vendor/cute/algorithm/copy.hpp
+            instantiation of "void cute::copy(const cute::Tensor<SrcEngine, SrcLayout> &, cute::Tensor<DstEngine, DstLayout> &) [with SrcEngine=cute::ArrayEngine<cutlass::half_t, 8UL>, SrcLayout=cute::Layout<cute::tuple<cute::tuple<cute::C<4>, cute::C<1>>, cute::_2, cute::_1>, cute::tuple<cute::tuple<cute::_1, cute::C<0>>, cute::_4, cute::C<0>>>, DstEngine=cute::ViewEngine<cute::smem_ptr<El *>>, DstLayout=cute::Layout<cute::tuple<cute::tuple<cute::C<4>, cute::C<1>>, cute::_2, cute::_1>, cute::tuple<cute::tuple<cute::_1, cute::C<0>>, cute::C<1104>, cute::C<0>>>]" at line 982 of /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git/ggml/src/ggml-cuda/fattn-sm70-d256-kernel.cuh
+            instantiation of "void flash_sm70::sm70_d256_splitd_dense_kernel<Element,PagedKV,ElementOut,SplitKV3,Kq4,Vq4,Kq8,Vq8,MaskMD>(const Element *, const Element *, const Element *, ElementOut *, int, int, int, int, int, int, int, int, int, int, int, int, int, int, const half *, const half *, int64_t, int, const int *, const int *, float, const int *, int, int, float *, float *, float *, const uint8_t *, int) [with Element=El, PagedKV=false, ElementOut=El, SplitKV3=false, Kq4=false, Vq4=false, Kq8=false, Vq8=false, MaskMD=false]" 
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+
+== run (n) ==
+=== sm70 d256 cross-check (normal: 3-row K/V headroom) ===
+case diag-64       nb=1 kv=    64 q=   64 pad=   64 | elems=393216  max|err|=3.687e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.687e-04 b=0 h=13 r=4 d=149
+   top: err=3.685e-04 b=0 h=20 r=1 d=224
+   top: err=3.684e-04 b=0 h=20 r=1 d=26
+   top: err=3.467e-04 b=0 h=20 r=3 d=7
+   top: err=3.453e-04 b=0 h=20 r=1 d=228
+case diag-279      nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=3.765e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.765e-04 b=0 h=10 r=2 d=16
+   top: err=3.564e-04 b=0 h=10 r=2 d=225
+   top: err=3.463e-04 b=0 h=10 r=2 d=52
+   top: err=3.462e-04 b=0 h=8 r=1 d=38
+   top: err=3.451e-04 b=0 h=10 r=2 d=242
+case cap512-q279   nb=1 kv=   512 q=  279 pad=  320 | elems=1714176 max|err|=7.632e-05  >1e-2:      0  nan/inf: 0
+   top: err=7.632e-05 b=0 h=13 r=18 d=220
+   top: err=7.065e-05 b=0 h=13 r=70 d=40
+   top: err=6.934e-05 b=0 h=15 r=8 d=144
+   top: err=6.908e-05 b=0 h=15 r=22 d=114
+   top: err=6.875e-05 b=0 h=11 r=29 d=46
+case tail-31       nb=1 kv=    31 q=   31 pad=   64 | elems=190464  max|err|=3.577e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.577e-04 b=0 h=2 r=1 d=43
+   top: err=3.566e-04 b=0 h=6 r=1 d=150
+   top: err=3.529e-04 b=0 h=17 r=1 d=2
+   top: err=3.511e-04 b=0 h=13 r=6 d=31
+   top: err=3.498e-04 b=0 h=14 r=4 d=253
+case tail-95       nb=1 kv=    95 q=   95 pad=  128 | elems=583680  max|err|=3.819e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.819e-04 b=0 h=1 r=1 d=166
+   top: err=3.600e-04 b=0 h=19 r=3 d=74
+   top: err=3.530e-04 b=0 h=23 r=1 d=119
+   top: err=3.362e-04 b=0 h=17 r=3 d=22
+   top: err=3.334e-04 b=0 h=11 r=8 d=75
+case long-3000     nb=1 kv=  3000 q= 3000 pad= 3008 | elems=63488   max|err|=3.539e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.539e-04 b=0 h=5 r=1 d=203
+   top: err=3.529e-04 b=0 h=5 r=1 d=149
+   top: err=3.477e-04 b=0 h=12 r=1 d=105
+   top: err=3.470e-04 b=0 h=6 r=3 d=18
+   top: err=3.341e-04 b=0 h=12 r=2 d=156
+case nb2-279       nb=2 kv=   279 q=  279 pad=  320 | elems=77824   max|err|=3.867e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.867e-04 b=0 h=17 r=2 d=150
+   top: err=3.686e-04 b=0 h=17 r=1 d=185
+   top: err=3.624e-04 b=0 h=17 r=2 d=57
+   top: err=3.515e-04 b=0 h=17 r=1 d=190
+   top: err=3.469e-04 b=0 h=17 r=2 d=22
+case nb2-long      nb=2 kv=  3000 q= 3000 pad= 3008 | elems=126976  max|err|=3.756e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.756e-04 b=0 h=23 r=2 d=56
+   top: err=3.580e-04 b=0 h=12 r=3 d=219
+   top: err=3.509e-04 b=0 h=23 r=2 d=4
+   top: err=3.439e-04 b=0 h=17 r=2 d=245
+   top: err=3.433e-04 b=0 h=12 r=1 d=211
+case posV-279      nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=3.529e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.529e-04 b=0 h=14 r=1 d=222
+   top: err=3.511e-04 b=0 h=12 r=1 d=127
+   top: err=3.499e-04 b=0 h=5 r=6 d=11
+   top: err=3.477e-04 b=0 h=11 r=3 d=127
+   top: err=3.473e-04 b=0 h=9 r=1 d=228
+case posV-3000     nb=1 kv=  3000 q= 3000 pad= 3008 | elems=63488   max|err|=3.464e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.464e-04 b=0 h=0 r=1 d=190
+   top: err=3.420e-04 b=0 h=0 r=1 d=198
+   top: err=3.412e-04 b=0 h=0 r=1 d=220
+   top: err=3.407e-04 b=0 h=11 r=1 d=254
+   top: err=3.383e-04 b=0 h=11 r=1 d=97
+case f32out-279    nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.926e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.926e-04 b=0 h=7 r=5 d=41
+   top: err=1.784e-04 b=0 h=3 r=4 d=134
+   top: err=1.719e-04 b=0 h=21 r=2 d=228
+   top: err=1.713e-04 b=0 h=10 r=4 d=59
+   top: err=1.686e-04 b=0 h=10 r=2 d=193
+case f32out-pV     nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.887e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.887e-04 b=0 h=15 r=3 d=112
+   top: err=1.810e-04 b=0 h=6 r=2 d=107
+   top: err=1.729e-04 b=0 h=6 r=2 d=145
+   top: err=1.696e-04 b=0 h=6 r=2 d=11
+   top: err=1.683e-04 b=0 h=6 r=2 d=147
+case spiky8-279    nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=3.064e-03  >1e-2:      0  nan/inf: 0
+   top: err=3.064e-03 b=0 h=19 r=11 d=94
+   top: err=2.942e-03 b=0 h=11 r=254 d=118
+   top: err=2.909e-03 b=0 h=17 r=147 d=148
+   top: err=2.900e-03 b=0 h=6 r=4 d=220
+   top: err=2.894e-03 b=0 h=19 r=11 d=35
+case spiky8-f32    nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.400e-03  >1e-2:      0  nan/inf: 0
+   top: err=1.400e-03 b=0 h=10 r=232 d=62
+   top: err=1.356e-03 b=0 h=10 r=232 d=52
+   top: err=1.343e-03 b=0 h=10 r=232 d=230
+   top: err=1.331e-03 b=0 h=10 r=232 d=161
+   top: err=1.319e-03 b=0 h=10 r=232 d=99
+case spiky8-pV     nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.429e-03  >1e-2:      0  nan/inf: 0
+   top: err=1.429e-03 b=0 h=8 r=182 d=237
+   top: err=1.398e-03 b=0 h=4 r=146 d=130
+   top: err=1.360e-03 b=0 h=4 r=146 d=240
+   top: err=1.348e-03 b=0 h=8 r=182 d=81
+   top: err=1.345e-03 b=0 h=8 r=182 d=200
+case posK-279      nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=3.591e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.591e-04 b=0 h=17 r=1 d=60
+   top: err=3.513e-04 b=0 h=17 r=1 d=131
+   top: err=3.511e-04 b=0 h=10 r=3 d=14
+   top: err=3.508e-04 b=0 h=2 r=1 d=89
+   top: err=3.500e-04 b=0 h=21 r=2 d=38
+case posKV-279     nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=3.684e-04  >1e-2:      0  nan/inf: 0
+   top: err=3.684e-04 b=0 h=7 r=1 d=17
+   top: err=3.645e-04 b=0 h=5 r=1 d=60
+   top: err=3.615e-04 b=0 h=19 r=2 d=115
+   top: err=3.602e-04 b=0 h=19 r=2 d=96
+   top: err=3.555e-04 b=0 h=5 r=1 d=38
+case posKV-f32     nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.735e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.735e-04 b=0 h=1 r=5 d=173
+   top: err=1.721e-04 b=0 h=4 r=6 d=101
+   top: err=1.630e-04 b=0 h=13 r=6 d=178
+   top: err=1.558e-04 b=0 h=1 r=5 d=99
+   top: err=1.537e-04 b=0 h=20 r=3 d=126
+case splitkv3-600  nb=1 kv=   600 q=  279 pad=  320 | elems=1714176 max|err|=2.990e-05  >1e-2:      0  nan/inf: 0
+   top: err=2.990e-05 b=0 h=11 r=49 d=89
+   top: err=2.948e-05 b=0 h=7 r=41 d=146
+   top: err=2.914e-05 b=0 h=23 r=11 d=164
+   top: err=2.880e-05 b=0 h=23 r=7 d=184
+   top: err=2.762e-05 b=0 h=4 r=0 d=113
+case splitkv3-edge nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.764e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.764e-04 b=0 h=2 r=4 d=94
+   top: err=1.613e-04 b=0 h=2 r=4 d=155
+   top: err=1.612e-04 b=0 h=2 r=4 d=7
+   top: err=1.608e-04 b=0 h=2 r=4 d=20
+   top: err=1.607e-04 b=0 h=2 r=4 d=220
+case q4K-pV        nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.576e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.576e-04 b=0 h=6 r=1 d=148
+   top: err=1.574e-04 b=0 h=6 r=1 d=20
+   top: err=1.537e-04 b=0 h=6 r=1 d=54
+   top: err=1.537e-04 b=0 h=6 r=1 d=205
+   top: err=1.529e-04 b=0 h=6 r=1 d=0
+case q4KV-279      nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.729e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.729e-04 b=0 h=18 r=2 d=67
+   top: err=1.717e-04 b=0 h=18 r=2 d=142
+   top: err=1.676e-04 b=0 h=11 r=2 d=210
+   top: err=1.636e-04 b=0 h=18 r=2 d=215
+   top: err=1.625e-04 b=0 h=15 r=4 d=88
+case q4KV-3000     nb=1 kv=  3000 q= 3000 pad= 3008 | elems=63488   max|err|=1.422e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.422e-04 b=0 h=23 r=3 d=98
+   top: err=1.407e-04 b=0 h=23 r=3 d=219
+   top: err=1.401e-04 b=0 h=23 r=3 d=78
+   top: err=1.363e-04 b=0 h=6 r=2 d=252
+   top: err=1.357e-04 b=0 h=23 r=3 d=120
+case q4K-s3        nb=1 kv=   600 q=  279 pad=  320 | elems=1714176 max|err|=3.216e-05  >1e-2:      0  nan/inf: 0
+   top: err=3.216e-05 b=0 h=19 r=5 d=241
+   top: err=3.119e-05 b=0 h=13 r=123 d=118
+   top: err=3.039e-05 b=0 h=14 r=55 d=110
+   top: err=2.974e-05 b=0 h=15 r=48 d=162
+   top: err=2.898e-05 b=0 h=2 r=109 d=180
+case q8K-pV        nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.769e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.769e-04 b=0 h=5 r=5 d=202
+   top: err=1.742e-04 b=0 h=2 r=2 d=71
+   top: err=1.714e-04 b=0 h=2 r=2 d=233
+   top: err=1.694e-04 b=0 h=2 r=2 d=68
+   top: err=1.685e-04 b=0 h=2 r=2 d=216
+case q8KV-279      nb=1 kv=   279 q=  279 pad=  320 | elems=1714176 max|err|=1.584e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.584e-04 b=0 h=14 r=6 d=68
+   top: err=1.528e-04 b=0 h=4 r=4 d=49
+   top: err=1.516e-04 b=0 h=6 r=5 d=211
+   top: err=1.507e-04 b=0 h=4 r=4 d=112
+   top: err=1.473e-04 b=0 h=14 r=4 d=7
+case q8KV-3000     nb=1 kv=  3000 q= 3000 pad= 3008 | elems=63488   max|err|=1.351e-04  >1e-2:      0  nan/inf: 0
+   top: err=1.351e-04 b=0 h=11 r=2 d=27
+   top: err=1.256e-04 b=0 h=11 r=2 d=117
+   top: err=1.256e-04 b=0 h=11 r=2 d=142
+   top: err=1.209e-04 b=0 h=11 r=2 d=155
+   top: err=1.175e-04 b=0 h=11 r=3 d=204
+case q8K-s3        nb=1 kv=   600 q=  279 pad=  320 | elems=1714176 max|err|=3.072e-05  >1e-2:      0  nan/inf: 0
+   top: err=3.072e-05 b=0 h=0 r=65 d=115
+   top: err=3.035e-05 b=0 h=15 r=0 d=114
+   top: err=2.981e-05 b=0 h=20 r=61 d=248
+   top: err=2.896e-05 b=0 h=0 r=60 d=110
+   top: err=2.894e-05 b=0 h=3 r=0 d=143
+=== PASS: 0 case(s) failing ===
+exit = 0
+
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git$ 
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git$ nvcc -O2 -std=c++17 -arch=sm_70 -I . -I ggml/src -I ggml/src/ggml-cuda verify/sm70_dequant_parity.cu -o verify/sm70_dequant_parity
+nvcc warning : Support for offline compilation for architectures prior to '<compute/sm/lto>_75' will be removed in a future release (Use -Wno-deprecated-gpu-targets to suppress warning).
+In file included from ./ggml/src/ggml-cuda/convert.cuh:2,
+                 from ./ggml/src/ggml-cuda/dequant-sm70.cuh:22,
+                 from verify/sm70_dequant_parity.cu:21:
+./ggml/src/ggml-cuda/common.cuh:3:10: fatal error: ggml.h: Нет такого файла или каталога
+    3 | #include "ggml.h"
+      |          ^~~~~~~~
+compilation terminated.
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git$ nvcc -O2 -std=c++17 -arch=sm_70 \
+  -I . \
+  -I include \
+  -I ggml/include \
+  -I ggml/src \
+  -I ggml/src/ggml-cuda \
+  verify/sm70_dequant_parity.cu -o verify/sm70_dequant_parity
+nvcc warning : Support for offline compilation for architectures prior to '<compute/sm/lto>_75' will be removed in a future release (Use -Wno-deprecated-gpu-targets to suppress warning).
+
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git$ 
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git$ (cd verify && IQ_PARITY=1 ./sm70_dequant_parity)
+device 0: Tesla V100-SXM2-16GB (cc 7.0)
+ok   iq4_xs   nb=1      half : bit-exact (256 elems)
+ok   iq4_xs   nb=1      float: bit-exact (256 elems)
+ok   iq4_xs   nb=3      half : bit-exact (768 elems)
+ok   iq4_xs   nb=3      float: bit-exact (768 elems)
+ok   iq4_xs   nb=8      half : bit-exact (2048 elems)
+ok   iq4_xs   nb=8      float: bit-exact (2048 elems)
+ok   iq4_xs   nb=33     half : bit-exact (8448 elems)
+ok   iq4_xs   nb=33     float: bit-exact (8448 elems)
+ok   iq4_xs   nb=1024   half : bit-exact (262144 elems)
+ok   iq4_xs   nb=1024   float: bit-exact (262144 elems)
+ok   iq3_s    nb=1      half : bit-exact (256 elems)
+ok   iq3_xxs  nb=1      half : bit-exact (256 elems)
+ok   iq3_s    nb=8      half : bit-exact (2048 elems)
+ok   iq3_xxs  nb=8      half : bit-exact (2048 elems)
+ok   iq3_s    nb=1024   half : bit-exact (262144 elems)
+ok   iq3_xxs  nb=1024   half : bit-exact (262144 elems)
+ALL BIT-EXACT
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git$ nvcc -O2 -std=c++17 -arch=sm_70 \
+  verify/sm70_gdn_prologue_bitexact.cu -o verify/sm70_gdn_prologue_bitexact
+nvcc warning : Support for offline compilation for architectures prior to '<compute/sm/lto>_75' will be removed in a future release (Use -Wno-deprecated-gpu-targets to suppress warning).
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git$ 
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git$ nvcc -O2 -std=c++17 -arch=sm_70 \
+  verify/sm70_gdn_prologue_bitexact.cu -o verify/sm70_gdn_prologue_bitexact
+nvcc warning : Support for offline compilation for architectures prior to '<compute/sm/lto>_75' will be removed in a future release (Use -Wno-deprecated-gpu-targets to suppress warning).
+user@amd-server:~/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git$ ./verify/sm70_gdn_prologue_bitexact
+row 0:
+  mock_rms   ss bits 442a9e6d
+  mock_rms   ss bits 443a398e
+  mock_rms   ss bits 444d5e70
+  mock_rms   ss bits 442af577
+  mock_rms   ss bits 44255901
+  mock_rms   ss bits 44379856
+  mock_rms   ss bits 44311968
+  mock_rms   ss bits 443e4f92
+  mock_rms   ss bits 4422a04a
+  mock_rms   ss bits 442818be
+  mock_rms   ss bits 44368492
+  mock_rms   ss bits 44306805
+  mock_rms   ss bits 44185c78
+  mock_rms   ss bits 4430905e
+  mock_rms   ss bits 440eedd4
+  mock_rms   ss bits 4417b496
+  mock_rms   ss bits 44140f76
+  mock_rms   ss bits 4428ee28
+  mock_rms   ss bits 4442d4ac
+  mock_rms   ss bits 441fb81a
+  mock_rms   ss bits 44318a62
+  mock_rms   ss bits 4423dda2
+  mock_rms   ss bits 4427a70f
+  mock_rms   ss bits 442309d3
+  mock_rms   ss bits 4423afda
+  mock_rms   ss bits 44240188
+  mock_rms   ss bits 442a5e6e
+  mock_rms   ss bits 4425f7b8
+  mock_rms   ss bits 4425c724
+  mock_rms   ss bits 44254db0
+  mock_rms   ss bits 443509b0
+  mock_rms   ss bits 4419e19b
+  mock_rms   ss bits 442643ad
+  mock_rms   ss bits 4424f318
+  mock_rms   ss bits 443972ef
+  mock_rms   ss bits 441e2b6c
+  mock_rms   ss bits 441b4dd3
+  mock_rms   ss bits 44319bf4
+  mock_rms   ss bits 442b8a7e
+  mock_rms   ss bits 443c8eda
+  mock_rms   ss bits 4454ad92
+  mock_rms   ss bits 4418505c
+  mock_rms   ss bits 4421942c
+  mock_rms   ss bits 442e8d26
+  mock_rms   ss bits 442bf688
+  mock_rms   ss bits 4428ff52
+  mock_rms   ss bits 4426e70c
+  mock_rms   ss bits 44275554
+  mock_rms   ss bits 4437c2ba
+  mock_rms   ss bits 44226f63
+  mock_rms   ss bits 443ba754
+  mock_rms   ss bits 4426a4e6
+  mock_rms   ss bits 442b5ce6
+  mock_rms   ss bits 441559f9
+  mock_rms   ss bits 443125ca
+  mock_rms   ss bits 443be765
+  mock_rms   ss bits 44136cfd
+  mock_rms   ss bits 443feca2
+  mock_rms   ss bits 4421954f
+  mock_rms   ss bits 44158fbe
+  mock_rms   ss bits 4430a506
+  mock_rms   ss bits 442a77cc
+  mock_rms   ss bits 441e21e3
+  mock_rms   ss bits 443f5dc6
+  mock_rms   ss bits 4437a0f7
+  mock_rms   ss bits 441feb65
+  mock_rms   ss bits 441fc140
+  mock_rms   ss bits 442e7c2c
+  mock_rms   ss bits 44283827
+  mock_rms   ss bits 441d931a
+  mock_rms   ss bits 4425ffe1
+  mock_rms   ss bits 4444540c
+  mock_rms   ss bits 442ab078
+  mock_rms   ss bits 4428d324
+  mock_rms   ss bits 441be718
+  mock_rms   ss bits 4420c9f6
+  mock_rms   ss bits 442bc6aa
+  mock_rms   ss bits 44382b98
+  mock_rms   ss bits 4427163b
+  mock_rms   ss bits 441c5acb
+  mock_rms   ss bits 4436992a
+  mock_rms   ss bits 442a39fc
+  mock_rms   ss bits 44341716
+  mock_rms   ss bits 44355319
+  mock_rms   ss bits 443ee3d0
+  mock_rms   ss bits 44345636
+  mock_rms   ss bits 44131220
+  mock_rms   ss bits 442bdeef
+  mock_rms   ss bits 4421dd36
+  mock_rms   ss bits 4438754a
+  mock_rms   ss bits 443246ea
+  mock_rms   ss bits 44193c9a
+  mock_rms   ss bits 441c1097
+  mock_rms   ss bits 441cb1ce
+  mock_rms   ss bits 440bfd54
+  mock_rms   ss bits 443399a6
+  mock_rms   ss bits 44445074
+  mock_rms   ss bits 44276b6e
+  mock_rms   ss bits 44205bdf
+  mock_rms   ss bits 443a7bf2
+  mock_rms   ss bits 4432885b
+  mock_rms   ss bits 441e2f00
+  mock_rms   ss bits 4446a693
+  mock_rms   ss bits 44267840
+  mock_rms   ss bits 44223bfb
+  mock_rms   ss bits 44217a07
+  mock_rms   ss bits 442d1ecc
+  mock_rms   ss bits 442cf14c
+  mock_rms   ss bits 443087de
+  mock_rms   ss bits 44383493
+  mock_rms   ss bits 44251f89
+  mock_rms   ss bits 442ced0e
+  mock_rms   ss bits 44209186
+  mock_rms   ss bits 442af97c
+  mock_rms   ss bits 442d3088
+  mock_rms   ss bits 442dc81a
+  mock_rms   ss bits 441f2618
+  mock_rms   ss bits 442b4200
+  mock_rms   ss bits 4421977e
+  mock_rms   ss bits 441e164e
+  mock_rms   ss bits 442d5c6f
+  mock_rms   ss bits 4430216e
+  mock_rms   ss bits 44243b3c
+  mock_rms   ss bits 4439441a
+  mock_rms   ss bits 442e2076
+  mock_rms   ss bits 4430c060
+  mock_rms   ss bits 44104942
+  mock_rms   ss bits 442dbaf7
+  prologue   ss bits 442a9e6d
+  prologue   ss bits 443a398e
+  prologue   ss bits 441559f9
+  prologue   ss bits 444d5e70
+  prologue   ss bits 443125ca
+  prologue   ss bits 442a5e6e
+  prologue   ss bits 442af577
+  prologue   ss bits 4417b496
+  prologue   ss bits 442cf14c
+  prologue   ss bits 44140f76
+  prologue   ss bits 44158fbe
+  prologue   ss bits 442ced0e
+  prologue   ss bits 44379856
+  prologue   ss bits 44311968
+  prologue   ss bits 442bf688
+  prologue   ss bits 443509b0
+  prologue   ss bits 44382b98
+  prologue   ss bits 440eedd4
+  prologue   ss bits 44283827
+  prologue   ss bits 4430a506
+  prologue   ss bits 442309d3
+  prologue   ss bits 44193c9a
+  prologue   ss bits 442dbaf7
+  prologue   ss bits 441fc140
+  prologue   ss bits 4442d4ac
+  prologue   ss bits 44243b3c
+  prologue   ss bits 4427a70f
+  prologue   ss bits 4423dda2
+  prologue   ss bits 4436992a
+  prologue   ss bits 4437c2ba
+  prologue   ss bits 4444540c
+  prologue   ss bits 442a77cc
+  prologue   ss bits 440bfd54
+  prologue   ss bits 4425f7b8
+  prologue   ss bits 441c1097
+  prologue   ss bits 443e4f92
+  prologue   ss bits 44255901
+  prologue   ss bits 44240188
+  prologue   ss bits 441cb1ce
+  prologue   ss bits 441e164e
+  prologue   ss bits 441fb81a
+  prologue   ss bits 443399a6
+  prologue   ss bits 44226f63
+  prologue   ss bits 4424f318
+  prologue   ss bits 442643ad
+  prologue   ss bits 44445074
+  prologue   ss bits 4418505c
+  prologue   ss bits 44276b6e
+  prologue   ss bits 4425c724
+  prologue   ss bits 443a7bf2
+  prologue   ss bits 442dc81a
+  prologue   ss bits 4423afda
+  prologue   ss bits 44254db0
+  prologue   ss bits 44318a62
+  prologue   ss bits 4421954f
+  prologue   ss bits 443c8eda
+  prologue   ss bits 443ba754
+  prologue   ss bits 4430905e
+  prologue   ss bits 441feb65
+  prologue   ss bits 442d1ecc
+  prologue   ss bits 4425ffe1
+  prologue   ss bits 44209186
+  prologue   ss bits 44131220
+  prologue   ss bits 44306805
+  prologue   ss bits 4438754a
+  prologue   ss bits 443be765
+  prologue   ss bits 443feca2
+  prologue   ss bits 441be718
+  prologue   ss bits 442ab078
+  prologue   ss bits 4422a04a
+  prologue   ss bits 4419e19b
+  prologue   ss bits 44223bfb
+  prologue   ss bits 44267840
+  prologue   ss bits 4427163b
+  prologue   ss bits 44368492
+  prologue   ss bits 4446a693
+  prologue   ss bits 4432885b
+  prologue   ss bits 443f5dc6
+  prologue   ss bits 44136cfd
+  prologue   ss bits 443246ea
+  prologue   ss bits 441e2f00
+  prologue   ss bits 442e7c2c
+  prologue   ss bits 44383493
+  prologue   ss bits 443087de
+  prologue   ss bits 442b8a7e
+  prologue   ss bits 443ee3d0
+  prologue   ss bits 441e2b6c
+  prologue   ss bits 442d3088
+  prologue   ss bits 443972ef
+  prologue   ss bits 442d5c6f
+  prologue   ss bits 4439441a
+  prologue   ss bits 441b4dd3
+  prologue   ss bits 44355319
+  prologue   ss bits 4428ee28
+  prologue   ss bits 44341716
+  prologue   ss bits 441d931a
+  prologue   ss bits 441e21e3
+  prologue   ss bits 4421942c
+  prologue   ss bits 44185c78
+  prologue   ss bits 44251f89
+  prologue   ss bits 4437a0f7
+  prologue   ss bits 4420c9f6
+  prologue   ss bits 44205bdf
+  prologue   ss bits 442818be
+  prologue   ss bits 44275554
+  prologue   ss bits 44345636
+  prologue   ss bits 4430216e
+  prologue   ss bits 4428ff52
+  prologue   ss bits 44104942
+  prologue   ss bits 442e2076
+  prologue   ss bits 44217a07
+  prologue   ss bits 442bdeef
+  prologue   ss bits 4430c060
+  prologue   ss bits 4428d324
+  prologue   ss bits 442b5ce6
+  prologue   ss bits 442a39fc
+  prologue   ss bits 442e8d26
+  prologue   ss bits 4426e70c
+  prologue   ss bits 4426a4e6
+  prologue   ss bits 44319bf4
+  prologue   ss bits 4454ad92
+  prologue   ss bits 441f2618
+  prologue   ss bits 4421977e
+  prologue   ss bits 442b4200
+  prologue   ss bits 441c5acb
+  prologue   ss bits 442af97c
+  prologue   ss bits 442bc6aa
+  prologue   ss bits 4421dd36
+BIT-EXACT: 0 / 16384 elements differ
