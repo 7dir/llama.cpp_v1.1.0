@@ -2230,6 +2230,15 @@ static void ggml_cuda_mul_mat_cublas(ggml_backend_cuda_context & ctx, const ggml
     }
 }
 
+// [sm70-port S3-fix E28]: the v1.1.0 anchor of this block (end of ggml_cuda_should_fuse_mul_mat_vec_q)
+// moved to fusion.cu in v1.1.1 — the prototypes must stay in this TU to precede the call sites below.
+// skinny fallback wrappers (ported from llama.cpp-v100 v100-1.1.1, MIT): repacked weights
+// that the small-M skinny kernels cannot handle are expanded to dense F16 and sent back
+// through the regular path.
+static void ggml_cuda_mul_mat_q8_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);
+static void ggml_cuda_mul_mat_q4k_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);
+static void ggml_cuda_mul_mat_iq_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);
+
 // returns true if a scaled matmul applied its weight scale in-kernel (mmvq/mmq epilogue or cuBLASLt fp8 fold),
 // so the caller can skip the separate ggml_cuda_op_mul_mat_scale pass
 static bool ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
