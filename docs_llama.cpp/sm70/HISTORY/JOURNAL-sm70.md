@@ -1060,3 +1060,19 @@ const и шаблонные аргументы), (3) где определён (
   ошибок скомпилировались: fattn.cu, fattn-sm70-d256.cu, gated_delta_net.cu, convert.cu,
   iq-skinny.cu, allreduce-p2p.cu, mmq.cu (+ прочие стоковые TUs); если появятся новые
   ошибки — лог в чат.
+
+## 2026-12-05 | S3 завершён: сборка 0 ошибок, артефакты, версия [HUMAN-сборка + AGENT] | 99, журнал — PASS (S3.3/S3.4)
+
+- HUMAN-сборка (clear_BUILD.sh, чистый каталог, -j12): **0 ошибок**. Предыдущая
+  попытка (4 ошибки) закрыта фиксами E28/E29 (`319d93030`, `511cdda4d`) — запись выше.
+- Артефакты (agent ls): build/bin/{llama-server,llama-cli,llama-completion} +
+  libggml*.so 1.2.0 (ggml bump 1.1→1.2 подтверждён), libggml-cuda.so 71MB.
+- `llama-server --version` → **1.1.1-dev** (build 112, commit `242ee72ee` = HEAD migrate);
+  «-dev» — штатный `LLAMA_BUILD_IS_DEV=ON` из P0.5 (как в v1.1.0-сборке); S3.4 выполнен.
+- 99 §1 — подраздел S3 (ВЫПОЛНЕНО). S3.5 (коммиты фиксов) — выполнен (2 фикс-коммита).
+- STOP: S4 = HUMAN — гейты G-M1…G-M6 (99 §4), ВСЕ прогоны с
+  `LD_LIBRARY_PATH=$DST/build/bin`. Порядок: G-M1 (verify/run.sh, без модели) →
+  G-M2 (IQ_PARITY=1) → G-M3 (HUMAN-nvcc) → G-M4 (свежая сток-сборка v1.1.1 из чистого
+  $MIR, тот же конфиг, отдельный build-каталог — можно начать заранее) → G-M5
+  (Qwen3.8-27B GSQ-RCO-IQ3_S-mtp, INI-пресеты) → G-M6 (perf ±5%). Агент: диагностика
+  по логам (STEP_PROF/SM70_DUMP/KV_OCC), FAIL → фикс отдельным коммитом.

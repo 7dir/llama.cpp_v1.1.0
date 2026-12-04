@@ -7,7 +7,7 @@
 
 ---
 
-## 1. Чек-лист P0 + S1
+## 1. Чек-лист P0 + S1 + S3
 
 ### P0 — ВЫПОЛНЕНО (2026-12-05)
 - [x] $DST: `git status --porcelain` → пусто
@@ -29,6 +29,16 @@
 - [x] 7 удалённых файлов: `git status --porcelain | grep "^D "` → ровно 7
 - [x] `git add -A && git commit` (имя — в 00_PLAN S1.4)
 - [x] `git show --stat HEAD | head -5` — коммит содержит 943 файла (план: ~939; E24/E25)
+
+### S3 (сборка) — ВЫПОЛНЕНО (2026-12-05, сборка HUMAN + фиксы агента)
+- [x] Пере-конфиг + сборка: **0 ошибок** (первая попытка: 4 ошибки — `skinny` ×3 +
+      `extern/static` — исправлены фиксами `319d93030` (E28) и `511cdda4d` (E29), лог —
+      `build_log.txt`; пересборка по `clear_BUILD.sh` чистого каталога — чисто)
+- [x] Артефакты: `build/bin/{llama-server,llama-cli,llama-completion}` + `libggml*.so` (1.2.0)
+- [x] `llama-server --version` → **1.1.1-dev** (build 112, commit `242ee72ee` = HEAD migrate);
+      «-dev» — штатный флаг `LLAMA_BUILD_IS_DEV=ON` из конфига P0.5 (как в v1.1.0-сборке) —
+      критерий S3.4 выполнен (с учётом dev-суффикса, заложенного конфигом)
+- [x] Коммиты фиксов (S3.5): `319d93030`, `511cdda4d`; errata E28/E29 — §6
 
 ---
 
