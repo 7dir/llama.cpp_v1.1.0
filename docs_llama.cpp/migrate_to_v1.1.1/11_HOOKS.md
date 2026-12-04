@@ -305,6 +305,14 @@ early-return селектора не «перехватывают» целеву
 | H9 | **начало** `ggml_cuda_compute_forward` (v1.1.1-L2584), после `{`, перед `switch (dst->op)`: 17-строчный repacked-guard (`GGML_ABORT` при чтении repacked-тензора не-MUL_MAT) |
 | — | (H10–H16 — в fusion.cu, ниже) | — |
 
+> **S3-fix (E28, 2026-12-05):** ханк с forward-декларациями skinny-диспетчеров
+> (3 комментария + 3 `static void ggml_cuda_mul_mat_*_skinny(…);`, `@@ -2367,6 +2402,13 @@`)
+> якорится на конец `ggml_cuda_should_fuse_mul_mat_vec_q` — в v1.1.1 эта функция живёт в
+> `fusion.cu` (E13). Слепо следуя якорю, декларации попали в fusion.cu (static + неиспользуемы →
+> nvcc warning #177), а места вызова (H7) в ggml-cuda.cu остались без деклараций
+> («identifier undefined» ×3). Правильное место: **ggml-cuda.cu, перед `ggml_cuda_mul_mat`**
+> (fix `319d93030`).
+
 ### 2.12b. Блоки, переезжающие в `fusion.cu` (5)
 
 `fusion.cu` в v1.1.1: `ggml_cuda_should_fuse_mul_mat` L33, `should_fuse_mul_mat_vec_f` L114,
@@ -336,7 +344,7 @@ early-return селектора не «перехватывают» целеву
 
 | Хук | Правка |
 |---|---|
-| H17 | `fusion.cuh` (в конец, `// [sm70-port 76d71f7cc]`): `bool ggml_cuda_sm70_gdn_pro_dispatch(ggml_backend_cuda_context & ctx, ggml_cgraph * cgraph, ggml_tensor * node);` — определение H14 (fusion.cu) становится видимым из ggml-cuda.cu (fusion.cuh там уже включён, L31 ✓). Блок H14 в fusion.cu — **целиком** (и match, и dispatch): dispatch вызывает `ggml_cuda_try_gdn_cache_fusion` — **static в fusion.cu** (L412, определён ДО точки вставки ✓) и `ggml_cuda_compute_forward` — из ggml-cuda.cu (H18) — оба места видимы только в fusion.cu |
+| H17 | `fusion.cuh` (в конец, `// [sm70-port 76d71f7cc]`): `bool ggml_cuda_sm70_gdn_pro_dispatch(ggml_backend_cuda_context & ctx, ggml_cgraph * cgraph, ggml_tensor * node);` — определение H14 (fusion.cu) становится видимым из ggml-cuda.cu (fusion.cuh там уже включён, L31 ✓). Блок H14 в fusion.cu — **целиком** (и match, и dispatch): dispatch вызывает `ggml_cuda_try_gdn_cache_fusion` — **static в fusion.cu** (L412, определён ДО точки вставки ✓) и `ggml_cuda_compute_forward` — из ggml-cuda.cu (H18) — оба места видимы только в fusion.cu. **S3-fix (E29):** определение dispatch в fusion.cу должно быть **non-static** (снять `static` с определения H14) — иначе конфликт с extern-декларацией в fusion.cuh («declared 'extern' and later 'static'»; fix `511cdda4d`); это единственное изменение блока H14 сверх E17 |
 | H18 | `ggml-cuda.cu`: (1) L2584 `static bool ggml_cuda_compute_forward(` → `bool ggml_cuda_compute_forward(` — **убрать static** (единственное изменение стоковой сигнатуры всей миграции; коллизий имён в TU нет — проверено; комментарий `// [sm70-port] v1.1.1: non-static — pass-through из GDN-prologue dispatch (fusion.cu)`); (2) L3468: `bool ok = ggml_cuda_sm70_gdn_pro_dispatch(*cuda_ctx, cgraph, node); // [sm70-port 76d71f7cc]` (блок `if (!ok)/GGML_ASSERT(ok)` — как есть). Плюс в fusion.cu — forward-декларация H0g (`bool ggml_cuda_compute_forward(…);`) после includes |
 
 ### 2.12d. Проверка (по завершении S2.12)

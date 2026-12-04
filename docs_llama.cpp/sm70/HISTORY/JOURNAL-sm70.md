@@ -1027,3 +1027,36 @@ const и шаблонные аргументы), (3) где определён (
   требует пере-конфига. Агент сборку не запускает (D4); жду лог сборки →
   S3-fix — минимальные фиксы отдельными коммитами на migrate-v1.1.1 (не
   меняют семантику sm70-хуков, D256=0 = сток).
+
+## 2026-12-05 | S3-fix: диагностика сборки (build_log.txt) + 2 минимальных фикса E28/E29 [AGENT] | ggml-cuda.cu, fusion.cu + доки — PASS (grep-проверки 2.12d)
+
+- Лог HUMAN (build_log.txt, 5.8MB): ровно 4 ошибки и ничего больше: 3×
+  `identifier "ggml_cuda_mul_mat_{q8,q4k,iq}_skinny" is undefined` (ggml-cuda.cu:2239/2244/2249)
+  + 1× `was declared 'extern' and later 'static'` (fusion.cu:1586). Внешняя подсказка
+  про `load_ldmatrix`/PR #29224 — **не подтверждена**: 0 упоминаний в логе, наш vendor-код
+  load_ldmatrix не использует, стоковый mma.cuh (определяет семейство функций) компилируется
+  без ошибок. Подсказка отклонена.
+- E28 (fix `319d93030`): ханк с forward-декларациями якорился на конец
+  should_fuse_mul_mat_vec_q, который в v1.1.1 переехал в fusion.cu (E13) → декларации
+  оказались в fusion.cu (static, неиспользуемые — warning #177), а места вызова H7 в
+  ggml-cuda.cu остались без деклараций. Блок перенесён перед `ggml_cuda_mul_mat`
+  (текст идентичен эталону; концы строк LF — по практике migrate-дерева: S2.12
+  нормализовал все хуки в LF, CRLF эталона не сохранён — как и в остальных хук-строках).
+- E29 (fix `511cdda4d`): блок H14 переехал в другой TU; определение
+  `ggml_cuda_sm70_gdn_pro_dispatch` осталось `static`, конфликт с extern-декларацией
+  fusion.cuh (H17) и вызовом из ggml-cuda.cu (H18b, L3634). Снят `static` (единственное
+  изменение H14-блока сверх E17); сигнатура def/decl совпадает; match_gdn_prologue и
+  try_gdn_cache_fusion остались static (только внутри fusion.cu — корректно).
+- Проверки: grep-аудит 11_HOOKS §2.12d пройден (static compute_forward=0, вызов=1,
+  fusion.cuh=1, 5 sm70-маркеров в fusion.cu, 3 include skinny.cuh, env_flag=0);
+  CRLF/кодировка файлов не пострадала (0 CR, как было).
+- Доки: 99 §6 — errata E28/E29 [ИСПР.]; 11_HOOKS — пометки S3-fix (§2.12a/§2.12c).
+- Артефакты HUMAN в дереве (агентом НЕ коммитятся): `M docs_llama.cpp/scripts/clear_BUILD.sh`
+  (разкоммент `exit 0`) и `?? clear_BUILD.sh` в корне — рабочий скрипт: rm -rf build,
+  70-real, -Wno-deprecated-gpu-targets, LLAMA_USE_PREBUILT_UI=ON, GGML_OPENMP=ON,
+  CMAKE_INSTALL_RPATH, -j12, tee build_log.txt. Примечание для G-M4: сток-референс-сборка
+  должна быть с тем же конфигом, что и S3-сборка порта.
+- STOP: HUMAN — пересборка по clear_BUILD.sh (чистый каталог). В упавшей сборке без
+  ошибок скомпилировались: fattn.cu, fattn-sm70-d256.cu, gated_delta_net.cu, convert.cu,
+  iq-skinny.cu, allreduce-p2p.cu, mmq.cu (+ прочие стоковые TUs); если появятся новые
+  ошибки — лог в чат.
