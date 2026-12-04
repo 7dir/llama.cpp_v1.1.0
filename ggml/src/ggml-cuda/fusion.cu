@@ -1576,7 +1576,8 @@ static bool ggml_cuda_match_gdn_prologue(const ggml_cgraph * cgraph, int i) {
 }
 
 // dispatch hook: skips the elided rms/scale nodes and launches the fused GDN
-static bool ggml_cuda_sm70_gdn_pro_dispatch(ggml_backend_cuda_context & ctx, ggml_cgraph * cgraph, ggml_tensor * node) {
+// v1.1.1: non-static — declared extern in fusion.cuh (H17), called from the graph cycle in ggml-cuda.cu (H18b); E29
+bool ggml_cuda_sm70_gdn_pro_dispatch(ggml_backend_cuda_context & ctx, ggml_cgraph * cgraph, ggml_tensor * node) {
     ggml_cuda_sm70_gdn_pending & p = g_sm70_gdn_pending;
     if (p.graph != cgraph) {
         p = ggml_cuda_sm70_gdn_pending{};
