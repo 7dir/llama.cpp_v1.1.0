@@ -9,8 +9,9 @@
 
 СОСТОЯНИЕ (проверь перед началом):
 - $DST = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_v1.1.0.git
-  ветка sm70-v1.1.1 @ 9940af624; в рабочем дереве НЕЗАКОММИЧЕН план:
-  docs_llama.cpp/migrate_to_v1.1.1/{readme(M),00_PLAN,10_FILE_MAP,11_HOOKS,99_CHECKLIST_ROLLBACK}(??).
+  ветка sm70-v1.1.1; план ЗАКОММИЧЕН (коммит "migrate-v1.1.1: docs — план миграции…";
+  docs_llama.cpp/migrate_to_v1.1.1/ в дереве), рабочее дерево ЧИСТО (git status --porcelain пусто).
+  Точка отката для миграции — HEAD ветки sm70-v1.1.1 (до P0.3 тег не создан — создай его в P0).
 - $MIR = /home/user/src/00_LLM/A_prod/DEV_llama/7dir__llama.cpp_mirror.git
   ветка v1.1.1 @ 1579b0254 (тег v1.1.1), чистое дерево. НЕ master (34bb65674) — master в миграцию не входит.
 - Анализ v1.1.0→v1.1.1 завершён: 940 upstream-файлов (768 M/161 A/7 D/4 R),
@@ -23,10 +24,9 @@
    readme.md -> 00_PLAN.md (целиком). 11_HOOKS.md — НЕ целиком (33 KB), а
    секцию 2.x только когда выполняешь соответствующий файл S2.x.
    99_CHECKLIST_ROLLBACK.md — секции 1–3 во время P0/S1/S2, секцию 4 перед S4.
-2) P0.0 (первый шаг!): закоммить план ДО S1 — иначе S1.4 (git add -A)
-   смешает доки с tree-swap:
-   git add docs_llama.cpp/migrate_to_v1.1.1/ && git commit -m "migrate-v1.1.1: docs — план миграции v1.1.0->v1.1.1 (00/10/11/99)"
-3) P0 (тег pre-migrate-v1.1.1, ветка migrate-v1.1.1, флаги сборки в /tmp/dst_build_flags.txt)
+2) P0.0 — ВЫПОЛНЕНО (план закоммичен в sm70-v1.1.1; если git status не чистый —
+   сначала закоммить: git add docs_llama.cpp/migrate_to_v1.1.1/ && git commit -m "migrate-v1.1.1: docs")
+3) P0 (тег pre-migrate-v1.1.1 на HEAD sm70-v1.1.1, ветка migrate-v1.1.1, флаги сборки в /tmp/dst_build_flags.txt)
    -> S1 (rsync из $MIR с 3 --exclude, git rm 7 файлов, контроль, коммит S1)
    -> S2.1…S2.12 (12 коммитов, имена — в 00_PLAN §3; текст хуков — git diff 29c71bd88 sm70-v1.1.1 -- <файл>;
    якоря — 11_HOOKS §2.x; после каждого файла — grep-«Проверка» из той же секции)
