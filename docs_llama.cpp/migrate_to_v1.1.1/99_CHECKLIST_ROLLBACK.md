@@ -9,44 +9,45 @@
 
 ## 1. Чек-лист P0 + S1
 
-### P0
-- [ ] $DST: `git status --porcelain` → пусто
-- [ ] $DST: `git rev-parse --short sm70-v1.1.1` → `9940af624`
-- [ ] $MIR: `git branch --show-current` → `v1.1.1`; `git rev-parse --short HEAD` → `1579b0254`
-- [ ] $MIR: `git status --porcelain` → пусто
-- [ ] тег `pre-migrate-v1.1.1` создан на sm70-v1.1.1
-- [ ] ветка `migrate-v1.1.1` создана и активна
-- [ ] флаги сборки сохранены: `/tmp/dst_build_flags.txt` (содержит `CMAKE_CUDA_ARCHITECTURES=70-real`, `GGML_CUDA_FA_QUANTS=all`, `GGML_CUDA_GRAPHS=ON`, `GGML_CUDA_NCCL=ON`, `GGML_CUDA_COMPRESSION_MODE=size`, `GGML_BLAS_VENDOR=OpenBLAS`, `CMAKE_BUILD_TYPE=Release`)
+### P0 — ВЫПОЛНЕНО (2026-12-05)
+- [x] $DST: `git status --porcelain` → пусто
+- [x] $DST: `git rev-parse --short sm70-v1.1.1` → `9940af624` (на P0 было `a2f4e1b23` — план писался до P0.0-коммита с 98-промптом; дерево было чистое)
+- [x] $MIR: `git branch --show-current` → `v1.1.1`; `git rev-parse --short HEAD` → `1579b0254`
+- [x] $MIR: `git status --porcelain` → пусто
+- [x] тег `pre-migrate-v1.1.1` создан на sm70-v1.1.1 (`a2f4e1b23`)
+- [x] ветка `migrate-v1.1.1` создана и активна
+- [x] флаги сборки сохранены: `/tmp/dst_build_flags.txt` (содержит `CMAKE_CUDA_ARCHITECTURES=70-real`, `GGML_CUDA_FA_QUANTS=all`, `GGML_CUDA_GRAPHS=ON`, `GGML_CUDA_NCCL=ON`, `GGML_CUDA_COMPRESSION_MODE=size`, `GGML_BLAS_VENDOR=OpenBLAS`, `CMAKE_BUILD_TYPE=Release`)
 
-### S1 (после rsync + git rm)
-- [ ] `git status --porcelain | wc -l` ≈ 939 (768 M + 164 A + 7 D)
-- [ ] `git status --porcelain | grep -c "^??"` → 0 (всё уже в индексе/рабочем дереве отслеживается; rsync положил файлы, git их видит как M/A)
-- [ ] `grep -E "^set\(LLAMA_VERSION_PATCH [0-9]+" CMakeLists.txt` → `1`
-- [ ] `grep -E "^set\(GGML_VERSION_MAJOR [0-9]+" ggml/CMakeLists.txt` → `2` (ggml 1.2.0)
-- [ ] `ls ggml/src/ggml-cuda/fusion.cu ggml/src/ggml-cuda/fusion.cuh` → есть
-- [ ] `ls ggml/src/ggml-cuda/fattn-sm70-d256.cu ggml/src/ggml-cuda/sm70-vendor/ ggml/src/ggml-cuda/gdn-chunk-sm70/` → есть, нетронуты
-- [ ] `git status --porcelain ggml/src/ggml-cuda/CMakeLists.txt ggml/src/ggml-cuda/gated_delta_net.cuh .gitignore` → пусто (наши варианты целы)
-- [ ] 7 удалённых файлов: `git status --porcelain | grep "^D "` → ровно 7
-- [ ] `git add -A && git commit` (имя — в 00_PLAN S1.4)
-- [ ] `git show --stat HEAD | head -5` — коммит содержит ~939 файлов
+### S1 (после rsync + git rm) — ВЫПОЛНЕНО (2026-12-05, коммит `65e782961`)
+- [x] `git status --porcelain | wc -l` ≈ 939 (факт: **943** = 768 M + 168 A + 7 D — E24/E25)
+- [x] `git status --porcelain | grep -c "^??"` → 0 (всё уже в индексе/рабочем дереве отслеживается; rsync положил файлы, git их видит как M/A) — проверено до `add`; E4-файлы добавлены `git add -f` (E23)
+- [x] `grep -E "^set\(LLAMA_VERSION_PATCH [0-9]+" CMakeLists.txt` → `1`
+- [x] `grep -E "^set\(GGML_VERSION_MAJOR [0-9]+" ggml/CMakeLists.txt` → `2` (ggml 1.2.0) — факт: `1`; в плане опечатка, реально ggml 1.2.0 = MAJOR 1, MINOR 2 (E26)
+- [x] `ls ggml/src/ggml-cuda/fusion.cu ggml/src/ggml-cuda/fusion.cuh` → есть
+- [x] `ls ggml/src/ggml-cuda/fattn-sm70-d256.cu ggml/src/ggml-cuda/sm70-vendor/ ggml/src/ggml-cuda/gdn-chunk-sm70/` → есть, нетронуты
+- [x] `git status --porcelain ggml/src/ggml-cuda/CMakeLists.txt ggml/src/ggml-cuda/gated_delta_net.cuh .gitignore` → пусто (наши варианты целы)
+- [x] 7 удалённых файлов: `git status --porcelain | grep "^D "` → ровно 7
+- [x] `git add -A && git commit` (имя — в 00_PLAN S1.4)
+- [x] `git show --stat HEAD | head -5` — коммит содержит 943 файла (план: ~939; E24/E25)
 
 ---
 
 ## 2. Чек-лист S2 (по каждому файлу)
 
-Для каждого из 12 файлов (порядок S2.1…S2.12):
-- [ ] дифф-эталон извлечён: `git diff 29c71bd88 sm70-v1.1.1 -- <файл>`
-- [ ] хуки наложены по якорям из `11_HOOKS.md` (текст якоря, не номер строки)
-- [ ] **позиция вставки** сверена (структуры/функции, на которые ссылается блок, объявлены выше — урок T24 fix#1)
-- [ ] grep-маркеры «Проверка» из соответствующего § — пройдены
-- [ ] `git diff --stat HEAD` — только этот файл
-- [ ] коммит (имя — в таблице 00_PLAN S2)
+Для каждого из 12 файлов (порядок S2.1…S2.12) — **ВЫПОЛНЕНО (2026-12-05, 12 коммитов)**:
+- [x] дифф-эталон извлечён: `git diff 29c71bd88 sm70-v1.1.1 -- <файл>`
+- [x] хуки наложены по якорям из `11_HOOKS.md` (текст якоря, не номер строки)
+- [x] **позиция вставки** сверена (структуры/функции, на которые ссылается блок, объявлены выше — урок T24 fix#1)
+- [x] grep-маркеры «Проверка» из соответствующего § — пройдены (числовые ориентиры 11_HOOKS местами приблизительные — сверены с эталонным файлом, идентичны; см. журнал 2026-12-05)
+- [x] `git diff --stat HEAD` — только этот файл (S2.12 — три: ggml-cuda.cu + fusion.cu + fusion.cuh)
+- [x] коммит (имя — в таблице 00_PLAN S2)
 
 Дополнительно для S2.12:
-- [ ] `ggml_cuda_mul_mat`-ветки: `return false;` (не `return;`) — v1.1.1 bool-return (E14)
-- [ ] в fusion.cu: `ggml_cuda_env_flag` **нет** (заменено локальным getenv, E17)
-- [ ] вызов/объявление `ggml_cuda_sm70_gdn_pro_dispatch` согласованы по файлам (11_HOOKS §2.12c)
-- [ ] `grep -rn "sm70_gdn_pro_dispatch\|g_sm70_gdn_pending" ggml/src/ggml-cuda/` — все вхождения учтены (def + вызовы)
+- [x] `ggml_cuda_mul_mat`-ветки: `return false;` (не `return;`) — v1.1.1 bool-return (E14) — 3 ветки, закомментировано `// v1.1.1: bool return (E14)`
+- [x] в fusion.cu: `ggml_cuda_env_flag` **нет** (заменено локальным getenv, E17) — grep = 0; 3 env (GDN_PROLOGUE/_DBG/_NOCACHE), закомментировано
+- [x] вызов/объявление `ggml_cuda_sm70_gdn_pro_dispatch` согласованы по файлам (11_HOOKS §2.12c) — def в fusion.cu, декларация в fusion.cuh (H17), вызов в граф-цикле ggml-cuda.cu (H18b)
+- [x] `grep -rn "sm70_gdn_pro_dispatch\|g_sm70_gdn_pending" ggml/src/ggml-cuda/` — все вхождения учтены (def + вызовы): fusion.cu (5), fusion.cuh (1), ggml-cuda.cu (1)
+- [x] **CRITICAL byte-аудит (S2.11/S2.12)**: fattn.cu — diff против эталона sm70-v1.1.1 = только upstream-изменения v1.1.1; ggml-cuda.cu+fusion.cu — 22 блока byte-в-byte с эталоном, отклонения = ровно 6 осознанных строк (E14×3, E17×3)
 
 ---
 
@@ -79,6 +80,11 @@ grep -l "slot_ckpt" tools/server/server-context.cpp
 grep -l "slot-save-checkpoints" common/arg.cpp common/common.h
 ```
 Критерий: все 13 grep-ов вернули путь; список MISS пуст.
+
+- [x] Аудит выполнен (2026-12-05, после S2.12): 12/12 интеграционных точек — OK; 17 env-имён —
+      равенство множеств файлов эталон/текущее (в списке — сокращённые имена, реально
+      `LLAMA_SM70_D256_*`; `D256_DUMP` в списке = `SM70_DUMP` без префикса — E27);
+      `SM70_DUMP` — 2 кодовых файла (как в эталоне), `GGML_CUDA_P2P_AR` — 31 вхождение.
 
 ---
 
@@ -179,6 +185,11 @@ git reset --hard pre-migrate-v1.1.1
 | E20 | `server_slot`: +`set_batch_decision`; `decision.order`→`decision.span`; `server_batch`: +`set_span/set_attn_scope` | sidecar-блок не зависит; тип `checkpoints` не изменился (`list<shared_ptr<const…>>`, server-slot-sched.h:25) [ИСПР.] |
 | E21 | `ggml_cuda_flash_attn_ext_f16_extra_data` + `get_f16_extra_data` — **не изменились** | контроль пройден, ничего делать |
 | E22 | squash-база $DST не содержала 3 файла v1.1.0 (benches log / build-xcframework.sh / IDEWorkspaceChecks.plist) | после S1 появятся как A — ничего делать |
+| E23 | E4-файлы (3 из E22) игнорируются root `.gitignore` $DST (`*.log`, `/build*`, `xcshareddata`), хотя upstream v1.1.1 их трекает | `git add -f` → вошли в S1-коммит, а не «появились как A» [ИСПР.] |
+| E24 | rsync `--exclude='.gitignore'` (без `/`) совпал и с новыми upstream-файлами `ui/lib/demo/.gitignore`, `ui/lib/huggingface/.gitignore` — rsync их пропустил | скопированы вручную после rsync, вошли в S1-коммит [ИСПР.] |
+| E25 | 4 hexagon `hmx-*` (R в upstream) пришли как новые A; S1-коммит = 943 файла вместо плановых ~939 (768 M + 168 A + 7 D) | ничего делать (файлы на месте) [ИСПР.] |
+| E26 | опечатка в 99 §1: «GGML_VERSION_MAJOR → 2»; реально ggml 1.2.0 = MAJOR 1, MINOR 2 | файлы v1.1.1 корректны (ggml bump 1.1→1.2) [ИСПР.] |
+| E27 | список env в 99 §3 — сокращённые/неточные имена: `DECODE/DEC_Q4/SPLITS/DEC_WMAX/MULTI_SEQ` реально с префиксом `LLAMA_SM70_D256_`, `D256_DUMP` = `SM70_DUMP` (без префикса) | аудит с реальными именами пройден (равенство множеств файлов эталон/текущее) [ИСПР.] |
 
 ---
 

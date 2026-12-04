@@ -928,3 +928,49 @@ const и шаблонные аргументы), (3) где определён (
   Сводка статусов и G09 в SPEC обновлены. В код-репо ничего не меняли.
 - Тронуто: MDs/START/SPEC-sm70.md (таблица + статус + Layer 10), MDs/HISTORY/JOURNAL-sm70.md (этот),
   MDs/ARCHIVE/qweN-todos_new_need_analyse.md (блок «Анализ 2026-12-03» + пометки устаревших блоков).
+
+## 2026-12-05 | M1-exec: P0+S1+S2 [AGENT] | миграция v1.1.0→v1.1.1: тег/ветка, tree swap, 12 файлов sm70-хуков — STOP перед S3 (сборка HUMAN)
+
+- P0: тег `pre-migrate-v1.1.1` @ `a2f4e1b23` (sm70-v1.1.1; план писался при HEAD `9940af624`,
+  P0.0 добавил 98-промпт — учтено в чек-листе), ветка `migrate-v1.1.1`, флаги сборки →
+  `/tmp/dst_build_flags.txt` (70-real, FA_QUANTS=all, GRAPHS/NCCL=ON, COMPRESSION_MODE=size,
+  OpenBLAS, Release). $MIR = v1.1.1 @ `1579b0254`, чистое, НЕ master.
+- S1 (коммит `65e782961`, **943 файла** = 768 M + 168 A + 7 D): rsync из $MIR с 3 excludes
+  (ggml-cuda/CMakeLists.txt, gated_delta_net.cuh, root .gitignore — наши варианты), `git rm` 7
+  upstream-D-файлов. Версии: LLAMA 1.1.1, ggml 1.2.0; `fusion.cu/fusion.cuh` на месте; наши
+  239 новых файлов + 3 исключённых — нетронуты (status по ним пуст).
+- S2.1–S2.12 (12 коммитов, по одному файлу; хуки дословно из `git diff 29c71bd88 sm70-v1.1.1`,
+  якоря по тексту): `2154662f5` common.h / `434968b72` arg.cpp / `981d5b6f9` server.cpp /
+  `6f90f23c2` common.cuh / `c22955a78` convert.cu / `ea50e9c11` llama-kv-cache.cpp /
+  `882062be0` ggml-backend-meta.cpp / `e633338c3` llama-context.cpp / `1de105c4a`
+  server-context.cpp (328 строк: sidecar 315 + 2 хука + includes) / `6a8ec3323`
+  gated_delta_net.cu (11 ханков; `patch --dry-run` чистый, результат = эталон + 2 upstream-
+  строки `warp_reduce_sum<…, true>`) / `2a7180725` fattn.cu (6 хуков; CRITICAL) /
+  `a3eb16790` ggml-cuda.cu+fusion.cu+fusion.cuh (16 хуков + H17/H18; CRITICAL).
+- Построчная верификация CRITICAL-файлов (diff результата против эталона sm70-v1.1.1):
+  - fattn.cu: расхождения = **только** upstream-изменения v1.1.1 (ncols2-реконструкция,
+    новые early-return, HIP-sparse); 6 sm70-хуков не тронуты. Семантический чек §2.11:
+    целевая форма (без bias/kv_rows/softcap) доходит до volta-блока; kv_rows на Volta →
+    NONE (как в v1.1.0, `turing_mma_available` false) — G04-повтор в G-M5(c).
+  - ggml-cuda.cu+fusion.cu: **22 блока** byte-в-byte с эталоном; отклонения = ровно 6
+    осознанных строк: 3× `return false; // v1.1.1: bool return (E14)` в skinny-ветках
+    `ggml_cuda_mul_mat`; 3× локальный `getenv` вместо `ggml_cuda_env_flag`
+    (GDN_PROLOGUE/_DBG/_NOCACHE, E17 — static в ggml-cuda.cu невидим из fusion.cu).
+    H18: `ggml_cuda_compute_forward` non-static (+комментарий), граф-цикл вызывает
+    `ggml_cuda_sm70_gdn_pro_dispatch`; H17: декларация dispatch в fusion.cuh.
+- Аудит маркеров (99 §3): 12/12 интеграционных точек — OK; 17 env-имён — равенство
+  множеств файлов эталон/текущее (в списке 99 §3 сокращённые имена — E27).
+- Errata (добавлены в 99 §6, внести в CHANGELOG-sm70.md на S5.2): E23 (E4-файлы
+  игнорируются нашим root .gitignore → `git add -f`), E24 (rsync `.gitignore`-exclude
+  съел 2 новых upstream-`ui/**/.gitignore` → ручное копирование), E25 (hexagon hmx-* →
+  943 файла вместо ~939), E26 (опечатка 99 §1: ggml MAJOR 1, MINOR 2), E27 (env-имена
+  в 99 §3). Косметика: числовые grep-ориентиры 11_HOOKS местами приблизительны
+  (convert.cu «8»→7, GDN «12+»→8, arg.cpp «2»→3, fattn VOLTA «1»→2, server.cpp «4»→6) —
+  каждый сверен с эталонным файлом, идентичен.
+- Чек-лист 99 §1–§3 — отмечен; §4 (гейты S4) — не тронут (HUMAN).
+- STOP: агентная часть по 98-промпту завершена (S1 + 12 коммитов + аудит). Дальше S3
+  (ре-конфиг + сборка по `/tmp/dst_build_flags.txt`) — HUMAN; ожидаемые warning-фиксы
+  (CRLF, `LLAMA_ALL_WARNINGS`) — отдельным коммитом S3-fix на migrate-v1.1.1. Push —
+  только по явному решению HUMAN. Откат: тег `pre-migrate-v1.1.1` (99 §5).
+- Тронуто: 12 кодовых файлов + S1-tree (ветка migrate-v1.1.1, дерево чистое),
+  `migrate_to_v1.1.1/99_CHECKLIST_ROLLBACK.md` (§1–§3 + E23–E27), этот журнал.
