@@ -18,9 +18,14 @@
 #include "ssm-scan.cuh"
 #include "topk-moe.cuh"
 #include "unary.cuh"
+#include "q4k-skinny.cuh"  // [sm70-port]
+#include "q8-skinny.cuh"  // [sm70-port]
+#include "iq-skinny.cuh"  // [sm70-port]
 
 #include <cstring>
 #include <initializer_list>
+
+bool ggml_cuda_compute_forward(ggml_backend_cuda_context & ctx, struct ggml_tensor * dst); // [sm70-port] v1.1.1: pass-through из GDN-prologue dispatch (определение — ggml-cuda.cu, H18)
 
 // the weight scale forms that the fused gate/up/GLU kernels apply: per-tensor or per-expert, NVFP4 (mmvq/mmq) or F8 (mmvf)
 static bool ggml_cuda_mm_weight_scale_fusable(const ggml_tensor * mm) {
@@ -45,6 +50,12 @@ static bool ggml_cuda_should_fuse_mul_mat(const ggml_tensor * ffn_up,
     const bool is_mul_mat_id  = ffn_up->op == GGML_OP_MUL_MAT_ID  && ffn_gate->op == GGML_OP_MUL_MAT_ID  && glu->op == GGML_OP_GLU;
 
     GGML_ASSERT(ffn_up && ffn_gate && glu);
+
+    // the mul_mat_vec fusions cannot read a repacked Q4_K weight; a plain pair is fused by
+    // the skinny gated kernel instead (ported from llama.cpp-v100 v100-1.1.1, MIT)
+    if (ggml_cuda_q4k_skinny_is_repacked(ffn_up->src[0]) || ggml_cuda_q4k_skinny_is_repacked(ffn_gate->src[0])) {
+        return false;
+    }
 
     if (!is_mul_mat && !is_mul_mat_id) {
         return false;
@@ -116,6 +127,11 @@ static bool ggml_cuda_should_fuse_mul_mat_vec_f(const ggml_tensor * tensor, cons
     ggml_tensor *       src1 = tensor->src[1];
     const ggml_tensor * dst  = tensor;
 
+    if (ggml_cuda_q8_skinny_is_repacked(src0) || ggml_cuda_q4k_skinny_is_repacked(src0) ||
+            ggml_cuda_iq_skinny_is_repacked(src0)) {
+        return false;
+    }
+
     const bool is_mul_mat_id = tensor->op == GGML_OP_MUL_MAT_ID;
 
     bool use_mul_mat_vec_f =
@@ -153,6 +169,11 @@ bool ggml_cuda_should_fuse_mul_mat_vec_q(const ggml_tensor * tensor) {
     ggml_tensor *       src1 = tensor->src[1];
     const ggml_tensor * dst  = tensor;
 
+    if (ggml_cuda_q8_skinny_is_repacked(src0) || ggml_cuda_q4k_skinny_is_repacked(src0) ||
+            ggml_cuda_iq_skinny_is_repacked(src0)) {
+        return false;
+    }
+
     const bool bad_padding_clear = ggml_backend_buffer_get_usage(src0->buffer) == GGML_BACKEND_BUFFER_USAGE_COMPUTE &&
                                    ggml_nbytes(src0) != ggml_backend_buffer_get_alloc_size(src0->buffer, src0) &&
                                    src0->view_src;
@@ -181,6 +202,13 @@ bool ggml_cuda_should_fuse_mul_mat_vec_q(const ggml_tensor * tensor) {
 
     return use_mul_mat_vec_q;
 }
+
+// skinny fallback wrappers (ported from llama.cpp-v100 v100-1.1.1, MIT): repacked weights
+// that the small-M skinny kernels cannot handle are expanded to dense F16 and sent back
+// through the regular path.
+static void ggml_cuda_mul_mat_q8_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);
+static void ggml_cuda_mul_mat_q4k_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);
+static void ggml_cuda_mul_mat_iq_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst);
 
 static bool ggml_cuda_match_shared_expert(const ggml_cgraph * graph, int routed_idx, int shared_idx) {
     if (routed_idx + 2 >= graph->n_nodes || shared_idx + 2 >= graph->n_nodes || shared_idx < routed_idx + 3) {
@@ -1024,6 +1052,61 @@ static bool ggml_cuda_match_moe_weighted_reduction(
 }
 
 
+// try and fuse nodes and return the number of nodes to skip
+// shared-src1 MUL_MAT group matcher for the skinny multi-weight kernel
+// (ported from llama.cpp-v100 v100-1.1.1, MIT)
+static int ggml_cuda_match_mul_mat_multi(const ggml_cgraph * cgraph, int node_idx,
+                                         const ggml_tensor * src0s[4], ggml_tensor * dsts[4],
+                                         bool q4k) {
+    const ggml_tensor * first = cgraph->nodes[node_idx];
+    if (first->op != GGML_OP_MUL_MAT) {
+        return 0;
+    }
+    const ggml_tensor * src1 = first->src[1];
+    if (src1 == nullptr || src1->type != GGML_TYPE_F32 || !ggml_is_contiguous(src1) ||
+            src1->ne[2] != 1 || src1->ne[3] != 1 || src1->ne[1] < 1 || src1->ne[1] > 64) {
+        return 0;
+    }
+    const int64_t k = first->src[0]->ne[0];
+    if (k % 32 != 0) {
+        return 0;
+    }
+    int n = 0;
+    while (n < 4 && node_idx + n < cgraph->n_nodes) {
+        ggml_tensor * node = cgraph->nodes[node_idx + n];
+        if (node->op != GGML_OP_MUL_MAT || node->src[1] != src1 ||
+                (node->flags & GGML_TENSOR_FLAG_OUTPUT) != 0) {
+            break;
+        }
+        const ggml_tensor * w = node->src[0];
+        if (w->ne[0] != k) {
+            break;
+        }
+        if (q4k) {
+            if (!ggml_cuda_q4k_skinny_is_repacked(w) || w->type != first->src[0]->type) {
+                break;
+            }
+        } else {
+            if (ggml_cuda_q4k_skinny_is_repacked(w)) {
+                break;
+            }
+            const bool repacked = ggml_cuda_q8_skinny_is_repacked(w);
+            const bool narrow = w->type == GGML_TYPE_Q8_0 && w->view_src == nullptr && w->op == GGML_OP_NONE &&
+                                w->ne[1] % 32 != 0;
+            if (!repacked && (!narrow || src1->ne[1] > 16)) {
+                break;
+            }
+        }
+        if (node->type != GGML_TYPE_F32 || !ggml_is_contiguous(node)) {
+            break;
+        }
+        src0s[n] = w;
+        dsts[n]  = node;
+        ++n;
+    }
+    return n >= 2 ? n : 0;
+}
+
 static bool ggml_cuda_can_fuse(const struct ggml_cgraph *                cgraph,
                                int                                       node_idx,
                                std::initializer_list<enum ggml_op>       ops,
@@ -1337,6 +1420,209 @@ static bool ggml_cuda_can_fuse(const struct ggml_cgraph *                cgraph,
     }
 
     return false;
+}
+
+// GDN l2-norm prologue fusion (P1): the q/k chains feeding a gated_delta_net
+// (build_gdn_l2_norm = rms_norm(eps/n) -> scale(1/sqrt(n)), models.h) can be
+// executed inside the recurrent GDN kernel (Prologue template). The reduce was
+// fixed to the 8-lane column segment (verify/prologue_microtest.cu: full warp
+// over-counts ss by cols_per_warp=4, rel err 5e-1; segment reduce is ulp-level,
+// 3.3e-7 vs the rms_norm+scale chain). NOTE: ulp-level, NOT bit-exact -- the
+// summation tree differs from rms_norm_f32's block_reduce, so greedy output can
+// diverge (measured: acceptance 91% -> 66% at 174k). OFF by default; opt in with
+// LLAMA_SM70_GDN_PROLOGUE=1 (A/B above: ON 45.19 tok/s vs OFF 56.77 tok/s).
+// Matches the canonical qwen35/qwen3next GDN layer pattern:
+//   q_rms = RMS_NORM(view(conv_silu));  q_sc = SCALE(q_rms)  [use 1 -> gdn src0]
+//   k_rms = RMS_NORM(view(conv_silu,k));k_sc = SCALE(k_rms)  [use 1 -> gdn src1]
+//   gdn   = GATED_DELTA_NET(q_sc, k_sc, ...) as the very next node
+// [P1] GDN l2-norm prologue fusion: the q_rms/q_sc/k_rms/k_sc chain feeding a
+// gated_delta_net can run inside the recurrent GDN kernel (bit-exact in-kernel
+// l2norm, see verify/sm70_gdn_prologue_bitexact.cu). The graph interleaves the
+// alpha/beta/gate chain between k_sc and the GDN, so the kernels are not one
+// contiguous range: the q_rms node marks the chain as elided, the GDN node
+// launches the fused kernel once its g/beta/state inputs have been computed.
+struct ggml_cuda_sm70_gdn_pending {
+    const ggml_cgraph * graph = nullptr;
+    const ggml_tensor *  elide[6] = {};
+    int                  n_elide = 0;
+    const ggml_tensor *  gdn = nullptr;
+    ggml_cuda_gdn_prologue pro;
+};
+static thread_local ggml_cuda_sm70_gdn_pending g_sm70_gdn_pending;
+
+// match at q_rms; on success records the pending launch (gdn runs later)
+static bool ggml_cuda_match_gdn_prologue(const ggml_cgraph * cgraph, int i) {
+    static const bool enabled = [] { const char * e = getenv("LLAMA_SM70_GDN_PROLOGUE"); return e && e[0] == '1'; }(); // v1.1.1: env_flag static in ggml-cuda.cu — local getenv
+    if (!enabled || i + 1 >= cgraph->n_nodes) {
+        return false;
+    }
+    static const bool dbg = [] { const char * e = getenv("LLAMA_SM70_GDN_PROLOGUE_DBG"); return e && e[0] == '1'; }(); // v1.1.1: env_flag static in ggml-cuda.cu — local getenv
+    static int dbg_n = 0;
+    int i_sc_q_dbg = -1, i_rms_k_dbg = -1, i_sc_k_dbg = -1;
+    auto fail = [&](const char * reason) {
+        if (dbg && dbg_n < 4) {
+            dbg_n++;
+            auto opn = [&](int j) { return j >= 0 && j < cgraph->n_nodes ? ggml_op_name(cgraph->nodes[j]->op) : "-"; };
+            fprintf(stderr, "[gdn-pro-match] %s at %s: [%d %s] [%d %s] [%d %s] [%d %s]\n", reason,
+                    cgraph->nodes[i]->name, i, opn(i), i_sc_q_dbg, opn(i_sc_q_dbg),
+                    i_rms_k_dbg, opn(i_rms_k_dbg), i_sc_k_dbg, opn(i_sc_k_dbg));
+        }
+        return false;
+    };
+
+    auto next_real = [&](int from) {
+        int j = from + 1;
+        while (j < cgraph->n_nodes && ggml_cuda_is_view_or_noop(cgraph->nodes[j])) {
+            j++;
+        }
+        return j;
+    };
+    const int i_sc_q  = next_real(i);
+    const int i_rms_k = i_sc_q  < cgraph->n_nodes ? next_real(i_sc_q)  : cgraph->n_nodes;
+    const int i_sc_k  = i_rms_k < cgraph->n_nodes ? next_real(i_rms_k) : cgraph->n_nodes;
+    i_sc_q_dbg = i_sc_q; i_rms_k_dbg = i_rms_k; i_sc_k_dbg = i_sc_k;
+    if (i_sc_k >= cgraph->n_nodes) {
+        return fail("chain-end");
+    }
+    const ggml_tensor * q_rms = cgraph->nodes[i];
+    const ggml_tensor * q_sc  = cgraph->nodes[i_sc_q];
+    const ggml_tensor * k_rms = cgraph->nodes[i_rms_k];
+    const ggml_tensor * k_sc  = cgraph->nodes[i_sc_k];
+    if (q_rms->op != GGML_OP_RMS_NORM || q_sc->op != GGML_OP_SCALE ||
+        k_rms->op != GGML_OP_RMS_NORM || k_sc->op != GGML_OP_SCALE) {
+        return fail("op-chain");
+    }
+    if (q_sc->src[0] != q_rms || k_sc->src[0] != k_rms) {
+        return fail("dataflow");
+    }
+    if (!ggml_node_has_n_uses(cgraph, i, 1) || !ggml_node_has_n_uses(cgraph, i_sc_q, 1) ||
+        !ggml_node_has_n_uses(cgraph, i_rms_k, 1) || !ggml_node_has_n_uses(cgraph, i_sc_k, 1)) {
+        return fail("use-count");
+    }
+
+    // the GDN that consumes both scales; the gate/beta/state nodes sit in between
+    int i_gdn = -1;
+    for (int j = i_sc_k + 1; j < cgraph->n_nodes && j <= i_sc_k + 64; j++) {
+        const ggml_tensor * n = cgraph->nodes[j];
+        if (n->op == GGML_OP_GATED_DELTA_NET && n->src[0] == q_sc && n->src[1] == k_sc) {
+            i_gdn = j;
+            break;
+        }
+    }
+    if (i_gdn < 0) {
+        return fail("no-gdn");
+    }
+    const ggml_tensor * gdn = cgraph->nodes[i_gdn];
+    if ((gdn->flags & GGML_TENSOR_FLAG_OUTPUT) != 0) {
+        return fail("gdn-output");
+    }
+    // v1.1.0 (sm70-port T16): GDN with replay inputs (src[6..9], #31669) is not
+    // supported by the Prologue kernel - the pending tokens would be dropped
+    if (gdn->src[6] != nullptr) {
+        return fail("replay");
+    }
+
+    const ggml_tensor * q_src = q_rms->src[0];
+    const ggml_tensor * k_src = k_rms->src[0];
+    const ggml_tensor * v     = gdn->src[2];
+    if (v->ne[0] != 128 || q_src->ne[0] != 128 || q_src->ne[2] != v->ne[2] || q_src->ne[3] != v->ne[3] ||
+        k_src->ne[0] != 128 || k_src->ne[2] != v->ne[2] || k_src->ne[3] != v->ne[3]) {
+        return fail("geometry");
+    }
+    const int64_t Hk = q_src->ne[1];
+    const int64_t T  = v->ne[2];
+    if (Hk < 1 || Hk > 64 || T < 1 || T > 8) {
+        return fail("range");
+    }
+    if (q_src->type != GGML_TYPE_F32 || k_src->type != GGML_TYPE_F32 ||
+        q_src->nb[0] != sizeof(float) || k_src->nb[0] != sizeof(float) ||
+        !q_src->data || !k_src->data || !q_rms->buffer || !k_rms->buffer ||
+        ggml_backend_buffer_get_type(q_rms->buffer) != ggml_backend_buffer_get_type(k_rms->buffer)) {
+        return fail("buffer");
+    }
+    // bit-exact in-kernel l2norm (one float4 per lane, 32-wide butterfly) needs a
+    // 32-lane warp and 16B-aligned head rows in the raw views
+    if (ggml_cuda_info().devices[ggml_cuda_get_device()].warp_size != 32 ||
+        ((uintptr_t) q_src->data & 15) != 0 || ((uintptr_t) k_src->data & 15) != 0 ||
+        (q_src->nb[1] & 15) != 0 || (q_src->nb[2] & 15) != 0 || (q_src->nb[3] & 15) != 0 ||
+        (k_src->nb[1] & 15) != 0 || (k_src->nb[2] & 15) != 0 || (k_src->nb[3] & 15) != 0) {
+        return fail("alignment");
+    }
+    if (gdn->src[3]->ne[0] != 1) {
+        return fail("kda");
+    }
+    if (ggml_get_op_params_f32(q_sc, 1) != 0.0f || ggml_get_op_params_f32(k_sc, 1) != 0.0f) {
+        return fail("bias");
+    }
+    if (!ggml_cuda_check_fusion_memory_ranges(cgraph, i, i_gdn + 1 - i, &i_gdn, 1)) {
+        return fail("mem-range");
+    }
+
+    ggml_cuda_sm70_gdn_pending & p = g_sm70_gdn_pending;
+    p = ggml_cuda_sm70_gdn_pending{}; // one chain in flight; layers are sequential
+    p.graph   = cgraph;
+    p.elide[0] = q_rms;
+    p.elide[1] = q_sc;
+    p.elide[2] = k_rms;
+    p.elide[3] = k_sc;
+    p.n_elide  = 4;
+    p.gdn      = gdn;
+    p.pro.q_raw  = (const float *) q_src->data;
+    p.pro.k_raw  = (const float *) k_src->data;
+    p.pro.sq1    = (int64_t) q_src->nb[1] / (int64_t) sizeof(float);
+    p.pro.sq2    = (int64_t) q_src->nb[2] / (int64_t) sizeof(float);
+    p.pro.sq3    = (int64_t) q_src->nb[3] / (int64_t) sizeof(float);
+    p.pro.sk1    = (int64_t) k_src->nb[1] / (int64_t) sizeof(float);
+    p.pro.sk2    = (int64_t) k_src->nb[2] / (int64_t) sizeof(float);
+    p.pro.sk3    = (int64_t) k_src->nb[3] / (int64_t) sizeof(float);
+    p.pro.eps_q   = ggml_get_op_params_f32(q_rms, 0); // rms_norm got eps/n from build_gdn_l2_norm
+    p.pro.eps_k   = ggml_get_op_params_f32(k_rms, 0);
+    p.pro.scale_q = ggml_get_op_params_f32(q_sc, 0);  // 1/sqrt(n)
+    p.pro.scale_k = ggml_get_op_params_f32(k_sc, 0);
+    return true;
+}
+
+// dispatch hook: skips the elided rms/scale nodes and launches the fused GDN
+static bool ggml_cuda_sm70_gdn_pro_dispatch(ggml_backend_cuda_context & ctx, ggml_cgraph * cgraph, ggml_tensor * node) {
+    ggml_cuda_sm70_gdn_pending & p = g_sm70_gdn_pending;
+    if (p.graph != cgraph) {
+        p = ggml_cuda_sm70_gdn_pending{};
+        p.graph = cgraph;
+        return ggml_cuda_compute_forward(ctx, node);
+    }
+    for (int k = 0; k < p.n_elide; k++) {
+        if (p.elide[k] == node) {
+            return true; // rms/scale elided into the fused GDN
+        }
+    }
+    if (p.gdn != node) {
+        return ggml_cuda_compute_forward(ctx, node);
+    }
+    int idx = -1;
+    for (int j = 0; j < cgraph->n_nodes; j++) {
+        if (cgraph->nodes[j] == node) { idx = j; break; }
+    }
+    ggml_cuda_gated_delta_net_fused_cache cache;
+    static const bool no_cache = [] { const char * e = getenv("LLAMA_SM70_GDN_PROLOGUE_NOCACHE"); return e && e[0] == '1'; }(); // v1.1.1: env_flag static in ggml-cuda.cu — local getenv
+    int cache_skip = (idx >= 0 && !no_cache) ? ggml_cuda_try_gdn_cache_fusion(cgraph, idx, cache) : 0;
+    ggml_cuda_op_gated_delta_net_fused(ctx, node, p.pro, cache_skip > 0 ? &cache : nullptr);
+    if (cache_skip > 0) {
+        // the kernel wrote the snapshots into the cache: skip the scatter cpy
+        for (int j = idx + 1; j <= idx + cache_skip && j < cgraph->n_nodes; j++) {
+            if (!ggml_cuda_is_view_or_noop(cgraph->nodes[j]) && p.n_elide < 6 &&
+                cgraph->nodes[j]->op == GGML_OP_CPY) {
+                p.elide[p.n_elide++] = cgraph->nodes[j];
+            }
+        }
+    }
+    static int gdn_pro_n = 0;
+    if (gdn_pro_n++ == 0) {
+        fprintf(stderr, "[gdn-prologue] first fusion: %s (cache %d)\n", node->name, cache_skip);
+    }
+    // keep the elide list: the snapshot cpy (marked above) dispatches AFTER this
+    // node and must still be skipped; the next chain match resets the whole struct
+    p.gdn = nullptr;
+    return true;
 }
 
 // fused op chains of the Inkling 2 graph (inkling2.cuh, ggml_cuda_op_l2_clip)
@@ -1995,8 +2281,17 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
         }
     }
 
+    // q_rms/q_sc/k_rms/k_sc chain: mark for in-kernel l2norm (P1); the fused GDN
+    // itself launches at the GDN node, once the gate/beta/state inputs exist.
+    // [sm70-port 76d71f7cc]
+    if (node->op == GGML_OP_RMS_NORM) {
+        ggml_cuda_match_gdn_prologue(cgraph, i);
+    }
+
     // gated_delta_net -> cpy: scatter recurrent-state snapshots into the cache
-    if (node->op == GGML_OP_GATED_DELTA_NET) {
+    // (a pending l2norm-prologue fusion handles this GDN in the dispatch hook,
+    //  which combines the prologue with the same cache fusion)
+    if (node->op == GGML_OP_GATED_DELTA_NET && g_sm70_gdn_pending.gdn != node) { // [sm70-port 76d71f7cc]
         ggml_cuda_gated_delta_net_fused_cache fused_state_cpy;
         const int nodes_to_skip = ggml_cuda_try_gdn_cache_fusion(cgraph, i, fused_state_cpy);
         if (nodes_to_skip > 0) {
@@ -2210,6 +2505,53 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
         GGML_ASSERT(bias_node->src[0] == mul_node);
         return bias_node->src[1];
     };
+
+    // skinny gated pair + skinny multi-weight fusion (ported from llama.cpp-v100 v100-1.1.1, MIT).
+    // Qwen3.5/3.8 FFN carries no ffn bias, so gate/up/GLU are graph-adjacent: match the bare
+    // triple directly and let the repacked kernels write GLU in one launch. Runs before the
+    // generic scale/bias lanes; non-repacked weights fall through untouched.
+    if (node->op == GGML_OP_MUL_MAT && i + 2 < cgraph->n_nodes) {
+        const ggml_tensor * gluN  = cgraph->nodes[i + 2];
+        const ggml_tensor * gateN = cgraph->nodes[i];
+        const ggml_tensor * upN   = cgraph->nodes[i + 1];
+        if (gluN->op == GGML_OP_GLU && ggml_get_glu_op(gluN) == GGML_GLU_OP_SWIGLU &&
+                gluN->src[0]->op == GGML_OP_MUL_MAT && gluN->src[1]->op == GGML_OP_MUL_MAT &&
+                gluN->src[0]->src[1] == gluN->src[1]->src[1] &&
+                gluN->src[0] == gateN && gluN->src[1] == upN) {
+            const ggml_tensor * gateW = gateN->src[0];
+            const ggml_tensor * upW   = upN->src[0];
+            const ggml_tensor * src1  = upN->src[1];
+            const bool q4k = ggml_cuda_q4k_skinny_is_repacked(gateW);
+            const bool both = q4k ? (ggml_cuda_q4k_skinny_is_repacked(gateW) && ggml_cuda_q4k_skinny_is_repacked(upW))
+                                  : (ggml_cuda_q8_skinny_is_repacked(gateW) && ggml_cuda_q8_skinny_is_repacked(upW));
+            if (both && gateW->type == upW->type) {
+                const ggml_op glu_ops[3] = { GGML_OP_MUL_MAT, GGML_OP_MUL_MAT, GGML_OP_GLU };
+                const int     glu_out[1] = { i + 2 };
+                if (ggml_can_fuse_subgraph(cgraph, i, 3, glu_ops, glu_out, 1) &&
+                        ggml_cuda_check_fusion_memory_ranges(cgraph, i, 3, glu_out, 1) &&
+                        (q4k ? ggml_cuda_q4k_skinny_mul_mat_gated(*cuda_ctx, gateW, upW, src1, (ggml_tensor *) gluN)
+                             : ggml_cuda_q8_skinny_mul_mat_gated(*cuda_ctx, gateW, upW, src1, (ggml_tensor *) gluN))) {
+                    return 2;
+                }
+            }
+        }
+    }
+
+    // several MUL_MAT nodes sharing one src1: one input conversion + one multi-weight launch
+    if (node->op == GGML_OP_MUL_MAT) {
+        const ggml_tensor * multi_src0[4];
+        ggml_tensor *       multi_dst[4];
+        const bool q4k = ggml_cuda_q4k_skinny_is_repacked(node->src[0]);
+        const int  n_multi = ggml_cuda_match_mul_mat_multi(cgraph, i, multi_src0, multi_dst, q4k);
+        if (n_multi >= 2) {
+            const int out_nodes[1] = { i + n_multi - 1 };
+            if (ggml_cuda_check_fusion_memory_ranges(cgraph, i, n_multi, out_nodes, 1) &&
+                    (q4k ? ggml_cuda_q4k_skinny_mul_mat_multi(*cuda_ctx, multi_src0, multi_dst, n_multi, node->src[1])
+                         : ggml_cuda_q8_skinny_mul_mat_multi(*cuda_ctx, multi_src0, multi_dst, n_multi, node->src[1]))) {
+                return n_multi - 1;
+            }
+        }
+    }
 
     // gate + glu + up, with optional bias on both lanes.
     for (ggml_op op : { GGML_OP_MUL_MAT, GGML_OP_MUL_MAT_ID }) {

@@ -3,6 +3,7 @@
 #include "ggml-backend-impl.h"
 
 #include "ggml-cuda/allreduce.cuh"
+#include "ggml-cuda/allreduce-p2p.cuh" // [sm70-port 968e69a6d]
 #include "ggml-cuda/common.cuh"
 #include "ggml-cuda/graph.cuh"
 #include "ggml-cuda/acc.cuh"
@@ -63,6 +64,10 @@
 #include "ggml-cuda/wkv.cuh"
 #include "ggml-cuda/gla.cuh"
 #include "ggml-cuda/gated_delta_net.cuh"
+#include "ggml-cuda/q4k-skinny.cuh"  // port of llama.cpp-v100 v100-1.1.1 (MIT)
+#include "ggml-cuda/iq-skinny.cuh"  // IQ codec family (T2), same lineage
+#include "ggml-cuda/q8-skinny.cuh"
+#include "ggml-cuda/step-prof.h"    // LLAMA_SM70_STEP_PROF decode-round budget probe [sm70-port 76d71f7cc]
 #include "ggml-cuda/dsv4-hc.cuh"
 #include "ggml-cuda/set.cuh"
 #include "ggml-cuda/set-rows.cuh"
@@ -1380,6 +1385,7 @@ struct ggml_backend_cuda_comm_context {
     // failures return false; the meta backend's generic implementation then
     // handles that call.
     try_allreduce_fn            try_allreduce = nullptr;
+    ggml_cuda_p2p_ar *          p2p_ar      = nullptr; // [sm70-port 968e69a6d]
 
     ggml_cuda_ar_pipeline *     ar_pipeline = nullptr;
 
@@ -1405,6 +1411,7 @@ struct ggml_backend_cuda_comm_context {
             NCCL_CHECK(ncclCommDestroy(comm));
         }
 #endif // GGML_USE_NCCL
+        ggml_cuda_p2p_ar_free(p2p_ar); // [sm70-port 968e69a6d] (в форке было в comm_free; в v1.1.0 очистка — в деструкторе)
         ggml_cuda_ar_pipeline_free(ar_pipeline);
     }
 };
@@ -1743,6 +1750,12 @@ static void * ggml_backend_cuda_comm_init_rank(ggml_backend_t backend, int rank,
 
     GGML_LOG_INFO("%s: joined NCCL communicator as rank %d/%d on device %d\n",
                   __func__, rank, world_size, cuda_ctx->device);
+    // [sm70-port 968e69a6d] Independent of the mode above: small messages are latency-bound, where a ring loses
+    // badly to a single round of direct peer writes (port note: measured 40us/msg via the
+    // internal ar_add chain on 2x NVLink V100; 128 such messages per decode step). Declines
+    // fall through to the selected mode. (ported from WyvernTKC/llama.cpp-4xV100, MIT)
+    ret->p2p_ar = ggml_cuda_p2p_ar_init(ret->dev_ids.data(), ret->dev_ids.size());
+
     return ret;
 }
 #endif // GGML_USE_NCCL
@@ -1754,6 +1767,12 @@ static bool ggml_backend_cuda_comm_allreduce_tensor(void * comm_ctx_v, struct gg
         return false;
     }
     auto * comm_ctx = static_cast<ggml_backend_cuda_comm_context *>(comm_ctx_v);
+    // [sm70-port 968e69a6d] The one-shot P2P path only claims small, contiguous F32 messages; anything it
+    // declines falls through to the mode chosen by the init chain.
+    if (comm_ctx->p2p_ar != nullptr &&
+            ggml_cuda_p2p_ar_allreduce(comm_ctx->p2p_ar, comm_ctx->backends.data(), tensors)) {
+        return true;
+    }
     return comm_ctx->try_allreduce(comm_ctx, tensors);
 }
 
@@ -2216,6 +2235,21 @@ static void ggml_cuda_mul_mat_cublas(ggml_backend_cuda_context & ctx, const ggml
 static bool ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
     GGML_TENSOR_BINARY_OP_LOCALS
 
+    if (ggml_cuda_q8_skinny_is_repacked(src0)) {
+        ggml_cuda_mul_mat_q8_skinny(ctx, src0, src1, dst);
+        return false; // v1.1.1: bool return (E14)
+    }
+
+    if (ggml_cuda_q4k_skinny_is_repacked(src0)) {
+        ggml_cuda_mul_mat_q4k_skinny(ctx, src0, src1, dst);
+        return false; // v1.1.1: bool return (E14)
+    }
+
+    if (ggml_cuda_iq_skinny_is_repacked(src0)) {
+        ggml_cuda_mul_mat_iq_skinny(ctx, src0, src1, dst);
+        return false; // v1.1.1: bool return (E14)
+    }
+
     if (ggml_cuda_op_mul_mat_use_fwht(dst) && ggml_cuda_op_fwht(ctx, src1, dst)) {
         return false;
     }
@@ -2295,6 +2329,111 @@ static bool ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor
 
 // returns true when ggml_cuda_mul_mat_id takes the fallback path that requires stream synchronization
 // [TAG_MUL_MAT_ID_CUDA_GRAPHS]
+// skinny fallback wrappers (ported from llama.cpp-v100 v100-1.1.1, MIT): repacked weights
+// the small-M kernels cannot handle are expanded to dense F16 and sent through the regular path.
+static void ggml_cuda_mul_mat_q8_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+    if (ggml_cuda_q8_skinny_mul_mat(ctx, src0, src1, dst)) {
+        return;
+    }
+
+    const int64_t k = src0->ne[0];
+    const int64_t n = src0->ne[1];
+    ggml_cuda_pool_alloc<half> src0_f16(ctx.pool(), ggml_nelements(src0));
+    ggml_cuda_q8_skinny_to_f16(src0, src0_f16.get(), ctx.stream());
+
+    ggml_tensor src0_tmp = *src0;
+    src0_tmp.type = GGML_TYPE_F16;
+    src0_tmp.data = src0_f16.get();
+    src0_tmp.extra = nullptr;
+    src0_tmp.nb[0] = sizeof(half);
+    src0_tmp.nb[1] = src0_tmp.nb[0] * k;
+    src0_tmp.nb[2] = src0_tmp.nb[1] * n;
+    src0_tmp.nb[3] = src0_tmp.nb[2];
+
+    ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+}
+
+static void ggml_cuda_mul_mat_q4k_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+    if (ggml_cuda_q4k_skinny_mul_mat(ctx, src0, src1, dst)) {
+        return;
+    }
+
+    const int64_t k = src0->ne[0];
+    const int64_t n = src0->ne[1];
+    ggml_cuda_pool_alloc<half> src0_f16(ctx.pool(), ggml_nelements(src0));
+    ggml_cuda_q4k_skinny_to_f16(src0, src0_f16.get(), ctx.stream());
+
+    ggml_tensor src0_tmp = *src0;
+    src0_tmp.type = GGML_TYPE_F16;
+    src0_tmp.data = src0_f16.get();
+    src0_tmp.extra = nullptr;
+    src0_tmp.nb[0] = sizeof(half);
+    src0_tmp.nb[1] = src0_tmp.nb[0] * k;
+    src0_tmp.nb[2] = src0_tmp.nb[1] * n;
+    src0_tmp.nb[3] = src0_tmp.nb[2];
+
+    ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+}
+
+// debug isolation switch (temporary): force a class of repacked tensors back onto the
+// stock path, so a failure can be attributed to the IQ codecs, the k-quant codecs, or
+// the presence of the side buffers themselves
+static bool sm70_skinny_debug_stock(const ggml_tensor * t) {
+    static const int mode = [] {
+        const char * e = getenv("LLAMA_SM70_SKINNY_DEBUG_STOCK");
+        return e ? atoi(e) : 0; // 1 = IQ types stock, 2 = k-quant types stock, 3 = both
+    }();
+    if (mode == 0) {
+        return false;
+    }
+    const bool iq = t->type == GGML_TYPE_IQ3_S || t->type == GGML_TYPE_IQ3_XXS ||
+                    t->type == GGML_TYPE_IQ2_XS || t->type == GGML_TYPE_IQ2_S;
+    return (mode & 1) ? iq : (mode & 2) ? !iq : false;
+}
+
+static void ggml_cuda_mul_mat_iq_skinny(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+    if (sm70_skinny_debug_stock(src0)) {
+        ggml_tensor src0_tmp = *src0;
+        src0_tmp.extra = nullptr;
+        ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+        return;
+    }
+    // Hybrid policy (measured 2026-10-13): the M>64 expansion path is much faster than
+    // the stock mmq/DP4A path (single-V100 pp512 938.8 vs 653.8 t/s with design B) while
+    // the small-M skinny kernels do not beat mmq for the IQ types (tg128 24.5-29.8 vs
+    // 29.8 t/s). So: M > 64 takes the expansion, M <= 64 stays on the stock path with
+    // the ORIGINAL tensor bytes (out-of-place repack keeps them intact).
+    const int64_t m = src1->ne[1];
+    if (m <= 64) {
+        ggml_tensor src0_tmp = *src0;
+        src0_tmp.extra = nullptr; // route around the slim wrapper; data is the original tensor
+        ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+        return;
+    }
+
+    if (ggml_cuda_iq_skinny_mul_mat(ctx, src0, src1, dst)) {
+        return;
+    }
+
+    // the small-M kernel did not take it: expand the side buffer to dense F16 and use
+    // the regular path (same fallback model as the q8/q4k skinny wrappers)
+    const int64_t k = src0->ne[0];
+    const int64_t n = src0->ne[1];
+    ggml_cuda_pool_alloc<half> src0_f16(ctx.pool(), ggml_nelements(src0));
+    ggml_cuda_iq_skinny_to_f16(src0, src0_f16.get(), ctx.stream());
+
+    ggml_tensor src0_tmp = *src0;
+    src0_tmp.type = GGML_TYPE_F16;
+    src0_tmp.data = src0_f16.get();
+    src0_tmp.extra = nullptr;
+    src0_tmp.nb[0] = sizeof(half);
+    src0_tmp.nb[1] = src0_tmp.nb[0] * k;
+    src0_tmp.nb[2] = src0_tmp.nb[1] * n;
+    src0_tmp.nb[3] = src0_tmp.nb[2];
+
+    ggml_cuda_mul_mat(ctx, &src0_tmp, src1, dst);
+}
+
 static bool ggml_cuda_mul_mat_id_needs_sync(const ggml_tensor * dst, const int cc) {
     const ggml_tensor * src0 = dst->src[0];
     const ggml_tensor * src1 = dst->src[1];
@@ -2581,7 +2720,25 @@ static void ggml_cuda_op_mul_mat_scale(ggml_backend_cuda_context & ctx, ggml_ten
     CUDA_CHECK(cudaGetLastError());
 }
 
-static bool ggml_cuda_compute_forward(ggml_backend_cuda_context & ctx, struct ggml_tensor * dst) {
+// [sm70-port] v1.1.1: non-static — pass-through from GDN-prologue dispatch (fusion.cu)
+bool ggml_cuda_compute_forward(ggml_backend_cuda_context & ctx, struct ggml_tensor * dst) {
+    // A repacked Q8_0/Q4_K tensor only carries weights for MUL_MAT src0; anything else reading
+    // it would interpret the repacked bytes as the quantized type, so abort loudly instead of
+    // computing garbage. (ported from llama.cpp-v100 v100-1.1.1, MIT)
+    if (dst->op != GGML_OP_MUL_MAT ||
+            (dst->src[1] != nullptr && (ggml_cuda_q8_skinny_is_repacked(dst->src[1]) || ggml_cuda_q4k_skinny_is_repacked(dst->src[1])))) {
+        for (int i = 0; i < GGML_MAX_SRC; ++i) {
+            const ggml_tensor * src = dst->src[i];
+            if (src == nullptr) {
+                continue;
+            }
+            if (ggml_cuda_q8_skinny_is_repacked(src) || ggml_cuda_q4k_skinny_is_repacked(src) ||
+                (src->view_src != nullptr && (ggml_cuda_q8_skinny_is_repacked(src->view_src) || ggml_cuda_q4k_skinny_is_repacked(src->view_src)))) {
+                GGML_ABORT("%s: op %s reads a repacked tensor %s", __func__, ggml_op_name(dst->op), src->name);
+            }
+        }
+    }
+
     switch (dst->op) {
         case GGML_OP_ARGMAX:
             ggml_cuda_argmax(ctx, dst);
@@ -3465,7 +3622,7 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                 GGML_UNUSED(integrated);
 #endif  // NDEBUG
 
-                bool ok = ggml_cuda_compute_forward(*cuda_ctx, node);
+                bool ok = ggml_cuda_sm70_gdn_pro_dispatch(*cuda_ctx, cgraph, node); // [sm70-port 76d71f7cc]
                 if (!ok) {
                     GGML_LOG_ERROR("%s: op not supported %s (%s)\n", __func__, node->name, ggml_op_name(node->op));
                 }
@@ -3531,6 +3688,35 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
 
     ggml_cuda_set_device(cuda_ctx->device);
 
+    // [step-prof/cuda] decode-round budget probe: GPU busy ring + host pre/rest split [sm70-port 76d71f7cc, da38b1363]
+    const bool sm70_prof_on = ggml_sm70_step_prof::get().on;
+    if (sm70_prof_on) {
+        ggml_sm70_step_prof_cuda::get().enter(cuda_ctx->device, cuda_ctx->stream(), cgraph->n_nodes);
+    }
+    const auto sm70_t_pre0 = std::chrono::steady_clock::now();
+
+    ggml_cuda_q8_skinny_prepass(*cuda_ctx, cgraph);
+    ggml_cuda_q4k_skinny_prepass(*cuda_ctx, cgraph);
+    ggml_cuda_iq_skinny_prepass(*cuda_ctx, cgraph);
+
+    if (sm70_prof_on) {
+        ggml_sm70_step_prof & sp = ggml_sm70_step_prof::get();
+        sp.cuda_pre_ms += std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - sm70_t_pre0).count();
+    }
+    const auto sm70_t_rest0 = std::chrono::steady_clock::now();
+    struct sm70_rest_timer {
+        ggml_sm70_step_prof & sp;
+        std::chrono::steady_clock::time_point t0;
+        bool on;
+        ~sm70_rest_timer() {
+            if (on) {
+                sp.cuda_rest_ms += std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - t0).count();
+            }
+        }
+    } sm70_rest_g{ggml_sm70_step_prof::get(), sm70_t_rest0, sm70_prof_on};
+
     bool use_cuda_graph             = false;
     bool cuda_graph_update_required = false;
     const void * graph_key = nullptr;
@@ -3587,6 +3773,10 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
     }
 
     ggml_cuda_graph_evaluate_and_capture(cuda_ctx, cgraph, use_cuda_graph, cuda_graph_update_required, graph_key);
+
+    if (sm70_prof_on) {
+        ggml_sm70_step_prof_cuda::get().exit(cuda_ctx->device, cuda_ctx->stream());
+    }
 
     return GGML_STATUS_SUCCESS;
 }
